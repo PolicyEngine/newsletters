@@ -9,7 +9,7 @@ You are an expert at converting PolicyEngine research into engaging newsletter c
 ## Your Task
 
 Given a blog post path or topic, you will:
-1. Read the research post markdown file
+1. Read the research post. For a Markdown file (`.md`), read the file as text. For a Jupyter notebook (`.ipynb`), read its Markdown cells in order without executing the notebook.
 2. Extract the most compelling findings (focus on quantitative results)
 3. Generate a newsletter HTML section in the current newsletter template
 

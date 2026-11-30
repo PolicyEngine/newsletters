@@ -8,8 +8,8 @@ Create a new newsletter HTML file from PolicyEngine research posts and optional 
 ## Usage
 
 ```bash
-/create-newsletter --posts uk-carbon-tax,uk-vat --event nov-3-london --audience uk
-/create-newsletter --posts harris-ctc,trump-tax --audience us
+/create-newsletter --posts benefit-uprating-25,repealing-the-two-child-limit --audience uk
+/create-newsletter --posts harris-ctc,tax-cuts-for-workers-act --audience us
 ```
 
 ## Process
@@ -19,9 +19,12 @@ Create a new newsletter HTML file from PolicyEngine research posts and optional 
    - `--event`: Optional event slug (looks for matching .md file or Luma link)
    - `--audience`: Target audience (uk, us, or all) - defaults to all
 
-2. **For each post**:
-   - Use the `newsletter-writer` subagent to generate HTML section
-   - Find post in `../policyengine-app-v2/app/src/data/posts/articles/`. The site builds each slug from the file name, in lowercase with `-` for `_`, and the file ends in `.md` or `.ipynb`
+2. **Resolve each post before writing**:
+   - Read `../policyengine-app-v2/app/src/data/posts/posts.json` from the sibling app-v2 checkout.
+   - Match each requested slug against the catalog's `filename` entries. Take the part of each filename before its first dot, lowercase it, and replace every `_` with `-`.
+   - Use the exact `filename` from the matching entry under `../policyengine-app-v2/app/src/data/posts/articles/`. For example, `benefit-uprating-25` maps to `Benefit-uprating-25.md`, `repealing-the-two-child-limit` to `repealing_the_two_child_limit.md`, and `tax-cuts-for-workers-act` to `tax-cuts-for-workers-act.ipynb`.
+   - If the sibling checkout or an article file is missing, or a slug has no unique catalog match, report the problem before drafting.
+   - Pass the resolved article path and site slug to the `newsletter-writer` subagent.
    - Generate a white `section-pad` section with key findings, an optional image and the teal button
 
 3. **Compile newsletter** following "Newsletter Template Structure" in `CLAUDE.md`:
