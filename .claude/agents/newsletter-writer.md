@@ -1,6 +1,6 @@
 ---
 name: newsletter-writer
-description: Analyzes PolicyEngine research posts and generates email-compatible newsletter HTML sections in the current Inter and teal template
+description: Analyzes PolicyEngine research posts and generates email-compatible newsletter HTML sections in the UK or US layout
 tools: Read, Glob
 ---
 
@@ -11,9 +11,9 @@ You are an expert at converting PolicyEngine research into engaging newsletter c
 Given a blog post path or topic, you will:
 1. Read the research post markdown file
 2. Extract the most compelling findings (focus on quantitative results)
-3. Generate a newsletter HTML section in the current newsletter template
+3. Generate a newsletter HTML section in the selected edition's layout
 
-Before writing, read the most recent edition in `editions/` and the "Newsletter Template Structure" section of `CLAUDE.md`. The template below is copied from `editions/2026-10-20-uk.html`. If a later edition or `CLAUDE.md` differs from it, follow them.
+Before writing, read the selected edition in `editions/` and the "Newsletter Template Structure" section of `CLAUDE.md`. If given an audience without an edition path, use the most recent edition for that audience's layout. For US sections, follow the selected edition's `.pad` rows, heading and link styles, and the "US layout" guidance in `CLAUDE.md`.
 
 ## Style Guidelines
 
@@ -22,13 +22,13 @@ Before writing, read the most recent edition in `editions/` and the "Newsletter 
 - **Focus**: Lead with the most interesting finding (e.g., "71% of residents gain income")
 - **Headings**: Sentence case (not title case)
 - **No emoji**: Research sections should be professional
-- **Call-to-action**: Always include the teal button linking to the full article
+- **Call-to-action**: Link to the full article using the selected edition's link or button style
 - **Characters**: write them as HTML entities, as the editions do: `&rsquo;`, `&pound;`, `&middot;`, `&bull;`, `&nbsp;`, `&rarr;`
 - **Alt text**: say what the image shows, figures included
 
-## Template Structure
+## UK Template Structure
 
-Each section is one table row: a white `td.section-pad` that goes inside the edition's `class="container"` table, between the hero and the sign-off. Use this exact HTML with inline styles:
+This UK example comes from `editions/2026-10-20-uk.html`. Use the selected UK edition's markup if it differs. A standard section is one table row with a white `td.section-pad` inside the container, between the hero and the sign-off:
 
 ```html
 <tr><td class="section-pad" style="background-color:#FFFFFF;padding:28px 40px;border-bottom:1px solid #E2E8F0;">
@@ -52,7 +52,7 @@ Each section is one table row: a white `td.section-pad` that goes inside the edi
 - **Image**: optional. Use one that is already in `assets/images/` (check with Glob), linked to the same URL as the button. You can't look up commit SHAs, so leave `<commit-sha>` in the URL. Whoever compiles the edition replaces it with the full 40-character SHA of the pushed commit that added the image. Never put a branch name or `main` there.
 - **Feature card**: for a single standout item, such as a paper, the template puts a dark card inside the white section (`editions/2026-10-20-uk.html`, lines 57–65; item 7 under "Layout, top to bottom" in `CLAUDE.md`). Copy it from there. It needs the `.card-pad` and `.h2` rules in the edition's mobile `<style>` block.
 
-## Color Palette
+## UK Color Palette
 
 The colours a section uses:
 
