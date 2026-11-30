@@ -120,7 +120,7 @@ A branch URL stops working once the branch is deleted after merge, and a `main` 
 
 ### US layout
 
-`2026-09-08-us-v2.html` first used this layout, and `2026-10-29-us.html` follows it. Where they differ, copy `2026-10-29-us.html`, the newer one. The layout shares these with the UK layout: the Inter `<link>`, a hidden preheader, the 600px `class="container"` table, the 620px breakpoint, `#319795` accents and the four footer merge tags. It has no gradients, so the gradient note below doesn't apply. The rest differs:
+Use `2026-10-29-us.html` as the layout reference. Replace the archived content and check the URLs against "Links" below before uploading. The layout shares the Inter `<link>`, a hidden preheader, the 600px `class="container"` table, the 620px breakpoint, `#319795` accents and the four footer merge tags with the UK layout. The table compares the UK examples above with the October US edition, which includes `lang="en"` and a dated `<title>` absent from `2026-09-08-us-v2.html`.
 
 | Element | UK layout | US layout |
 |---|---|---|
@@ -142,7 +142,7 @@ A branch URL stops working once the branch is deleted after merge, and a `main` 
 | Footer text | 11px | 12px, in a second `class="container"` table |
 | Postal address | `#4B5563` | `#94A3B8` |
 
-Only the US layout has these:
+The US layout also uses these patterns:
 
 - **Colour-scheme metas** in `<head>`: `<meta name="color-scheme" content="light">` and `<meta name="supported-color-schemes" content="light">`.
 - **A `<body>` font stack** that ends in `Roboto, sans-serif` rather than `Arial, sans-serif`.
@@ -157,10 +157,10 @@ Only the US layout has these:
   </style>
   ```
   `2026-09-08-us-v2.html` also has `.speaker-cell` for its two-column speaker grid.
-- **Callout panel** (optional) below the hero: a table cell with `background-color: #E6FFFA; border-left: 3px solid #319795; padding: 18px 20px;`.
+- **Callout panel** (optional) below the hero: a table cell with `background-color: #E6FFFA; border-left: 3px solid #319795; padding: 18px 20px;`. The September edition uses `16px 20px` for its event panel.
 - **"Also in this issue:" jump links** below the panel: 13px `#64748B`, with links styled `color: #319795; text-decoration: none; font-weight: 500;`. Each `href` points at an `<a name="…"></a>` anchor at the top of a later section.
 - **Two more merge tags**: `*|ARCHIVE|*` behind "View in browser" in the header and `*|FORWARD|*` behind "Forward to a colleague" in the footer.
-- **A table-cell button** in `2026-10-29-us.html`: `<td bgcolor="#319795" style="background-color: #319795; border-radius: 4px; padding: 11px 20px;">` around a link with `color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block;`. `2026-09-08-us-v2.html` styles the `<a>` itself.
+- **A table-cell button** in `2026-10-29-us.html`: `<td bgcolor="#319795" style="background-color: #319795; border-radius: 4px; padding: 11px 20px;">` around a link with `color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block;`. The September edition puts the button on the right of the event panel and styles the `<a>` itself.
 - **Four more colours**, all `@policyengine/ui-kit` tokens:
 
 | Hex | ui-kit token | Used for |
@@ -192,14 +192,14 @@ Every link goes to policyengine.org, never to the address of the platform that h
 
 ## Creating New Newsletters
 
-**IMPORTANT: Always start from the most recent newsletter as a template.** The template structure evolves over time, so copying from the latest edition ensures you use current styling, layout patterns, and best practices. UK and US editions use different layouts, so take the most recent edition for the same audience.
+**Start from the most recent edition for the layout you need.** Match the layout to the UK or US audience. For an all-audience newsletter, choose the layout that fits the content.
 
-1. Find the most recent newsletter for your audience in `editions/` (sorted by date): `*-uk*.html` or `*-us*.html`
+1. Find the most recent newsletter for that layout in `editions/` (sorted by date): `*-uk*.html` or `*-us*.html`
 2. Copy it as a new file with date format: `YYYY-MM-DD-{audience}.html` (e.g., `2025-12-02-uk.html`)
-3. Update content while maintaining:
+3. Replace the old content and links. Keep section jump links and their anchors in sync when present. Preserve:
    - Inline styles for email client compatibility
    - Responsive table layout in footer (Mailchimp CAN-SPAM compliance)
-   - Mailchimp merge tags in footer
+   - Mailchimp merge tags for the chosen layout, including `*|ARCHIVE|*` in the US header and `*|FORWARD|*` in the US footer
    - External assets use full URLs pinned to a commit SHA (no relative paths; see "Images" above)
    - The hidden preheader matches the campaign's preview text
    - Every link goes to policyengine.org, never a hosting address (see "Links" above)
