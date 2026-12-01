@@ -265,17 +265,19 @@ Custom subagents and slash commands for newsletter workflow (see `.claude/README
 **Subagents:**
 - `newsletter-writer` - Converts research posts to newsletter HTML sections
 - `campaign-analyzer` - Analyzes Mailchimp performance data
+- `newsletter-previewer` - Opens newsletter HTML in a browser, captures screenshots, and checks for common email compatibility issues
 
 **Slash Commands:**
 - `/create-newsletter --posts post1,post2 --event event-slug --audience uk`
 - `/campaign-stats 2024-10-29`
 - `/sync-countries`
 - `/upload-draft editions/file.html --audience uk --subject "..." --preview "..."`
+- `/preview-newsletter editions/file.html`
 
 Example workflow:
 ```bash
 # Generate newsletter from research posts
-/create-newsletter --posts uk-carbon-tax,uk-vat --event nov-3-london --audience uk
+/create-newsletter --posts benefit-uprating-25,repealing-the-two-child-limit --audience uk
 
 # Upload to Mailchimp
 /upload-draft editions/2025-10-02-uk.html --audience uk --subject "..." --preview "..."
