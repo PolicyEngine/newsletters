@@ -28,7 +28,7 @@ class TestPreviewTextChecks:
 
     def test_extracts_and_decodes_hidden_preheader(self):
         doc = (
-            '<html><body>\n'
+            "<html><body>\n"
             '<div style="display: none; max-height: 0;">\n'
             "    Ofgem&rsquo;s January   price cap.\n"
             "</div>\n"
