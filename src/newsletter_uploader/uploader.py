@@ -6,6 +6,7 @@ from typing import Dict, Optional
 from .audience import AudienceType, get_segment_opts
 from .hosting_links import check_no_hosting_links
 from .mailchimp_client import MailchimpClient
+from .preview_text import check_html_preheader_length, check_preview_text_length
 
 
 def _refuse_hosting_links(
@@ -20,6 +21,17 @@ def _refuse_hosting_links(
     check_no_hosting_links(subject or "", source="The subject line")
     check_no_hosting_links(preview_text or "", source="The preview text")
     check_no_hosting_links(title or "", source="The campaign title")
+
+
+def _validate_preview_text(
+    html_file: Path,
+    html_content: str,
+    preview_text: Optional[str],
+) -> None:
+    """Raise PreviewTextLengthError if preview or preheader exceeds 150 chars."""
+    if preview_text is not None:
+        check_preview_text_length(preview_text, source="The preview text")
+    check_html_preheader_length(html_content, source=f"{html_file.name} preheader")
 
 
 class NewsletterUploader:
@@ -68,6 +80,7 @@ class NewsletterUploader:
 
         html_content = html_file.read_text(encoding="utf-8")
         _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
+        _validate_preview_text(html_file, html_content, preview_text)
 
         # Generate title from filename if not provided
         if title is None:
@@ -130,6 +143,7 @@ class NewsletterUploader:
 
         html_content = html_file.read_text(encoding="utf-8")
         _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
+        _validate_preview_text(html_file, html_content, preview_text)
 
         # Update campaign settings if provided
         if subject or preview_text or title:
