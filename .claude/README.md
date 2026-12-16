@@ -15,7 +15,7 @@ Converts PolicyEngine research posts into email-compatible newsletter HTML secti
 
 **Example:**
 ```
-Use newsletter-writer to create a section for Benefit-uprating-25.md
+Use newsletter-writer to create a section from ../policyengine-app-v2/app/src/data/posts/articles/Benefit-uprating-25.md with site slug benefit-uprating-25
 ```
 
 ### campaign-analyzer
