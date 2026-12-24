@@ -56,21 +56,23 @@ Compare it with the "Newsletter Template Structure" section of `CLAUDE.md`.
 - ✓ Tables used for layout
 - ✓ Every image `src` is an absolute `raw.githubusercontent.com` URL pinned to a full 40-character commit SHA, not a branch name or `main`
 - ✓ Inter loaded from Google Fonts, with the system font stack on `<body>`
-- ✓ Each `linear-gradient` background is followed by a solid `background-color` (`#234E52` on the hero and the feature card). The hero's 48×3px accent bar has none; read `CLAUDE.md` before changing it
+- ✓ No gradients, as in the current layout. If the edition adds a `linear-gradient`, a solid `background-color` follows it
 - ✓ The mobile `<style>` block has a rule for each class the edition uses
 - ✓ The hidden preheader `<div>` has the same words as the campaign's preview text
-- ✓ All four Mailchimp merge tags in footer (`*|EMAIL|*`, `*|UNSUB|*`, `*|UPDATE_PROFILE|*`, `*|LIST:ADDRESSLINE|*`)
+- ✓ All six Mailchimp merge tags: `*|ARCHIVE|*` in the header, and `*|FORWARD|*`, `*|EMAIL|*`, `*|UNSUB|*`, `*|UPDATE_PROFILE|*` and `*|LIST:ADDRESSLINE|*` in the footer
 
 **Visual Elements:**
-- ✓ White PNG logo renders on the dark `#0F1419` page
-- ✓ Teal gradient hero displays properly
-- ✓ Sections are white, separated by `#E2E8F0` dividers
+- ✓ The page is light grey (`#F2F4F7`), and the content sits in a white container with a `#E2E8F0` border
+- ✓ The teal PNG logo (`teal.png`) renders in the header, above the 3px `#319795` line
+- ✓ The hero has an eyebrow and a dark teal (`#1D4044`) title, with no background of its own
+- ✓ The callout panel below the hero is `#E6FFFA` with a `#319795` left border
+- ✓ A `#E2E8F0` divider comes before nearly every section
 - ✓ Buttons are teal `#319795` with white text
 - ✓ Text is readable with good contrast
 - ✓ Mobile layout applies at 620px wide and below
 
 **Content:**
-- ✓ All links are valid URLs
+- ✓ All links are valid URLs, and each "Also in this issue" link has its `<a name="…">` anchor
 - ✓ No broken image references
 - ✓ Headers use sentence case
 - ✓ No emoji in research sections (except events if appropriate)
@@ -100,8 +102,9 @@ Return a report with:
 ✗ Issue: [describe any problems found]
 
 ## Visual Review
-- Hero gradient: Renders correctly
-- Sections: White, with dividers and good spacing
+- Page and header: Light grey page, white container, teal logo
+- Hero and callout panel: Render correctly
+- Sections: Dividers and good spacing
 - Buttons: Teal with white text
 - Typography: Inter, clean and readable
 
@@ -114,4 +117,4 @@ Return a report with:
 
 - Focus on email client compatibility (not modern browser features)
 - Prioritize visual issues that would affect deliverability
-- Flag any elements that might not render in Outlook or Gmail, such as a hero or card gradient with no solid `background-color`, CSS variables or SVG images
+- Flag any elements that might not render in Outlook or Gmail, such as a gradient with no solid `background-color`, CSS variables or SVG images

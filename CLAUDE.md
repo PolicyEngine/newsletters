@@ -34,7 +34,7 @@ The two audiences differ only in these details:
 | Date in the header | `7 December 2026` | `December 1, 2026` |
 | Website link in the footer | `https://www.policyengine.org/uk`, shown as `policyengine.org/uk` | `https://www.policyengine.org/us`, shown as `policyengine.org` |
 
-**Past layouts: don't copy from them.** The three October 2026 UK editions (`2026-10-20-uk.html`, `2026-10-26-uk.html` and `2026-10-29-uk.html`) have a dark page (`#0F1419`), a teal gradient hero and the `white.png` logo. The US editions from `2026-01-30-us.html` to `2026-05-19-us.html` also have a dark page and gradients. Older editions vary, and some use Roboto and a blue palette (`#2C6496`).
+**Past layouts: don't copy from them.** The three October 2026 UK editions (`2026-10-20-uk.html`, `2026-10-26-uk.html` and `2026-10-29-uk.html`) have a dark page (`#0F1419`), a teal gradient hero and the `white.png` logo. So do `2025-12-09-uk-autumn-budget.html`, `2026-01-27-uk-scottish-budget.html` and the eight US editions from `2026-01-30-us.html` to `2026-05-19-us.html`. The other older editions vary, and some use Roboto and a blue palette (`#2C6496`).
 
 ### Head
 
