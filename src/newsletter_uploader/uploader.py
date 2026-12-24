@@ -34,6 +34,22 @@ def _validate_preview_text(
     check_html_preheader_length(html_content, source=f"{html_file.name} preheader")
 
 
+def read_checked_html(
+    html_file: Path,
+    subject: Optional[str],
+    preview_text: Optional[str],
+    title: Optional[str],
+) -> str:
+    """Read the HTML and raise if anything bound for Mailchimp fails a check."""
+    if not html_file.exists():
+        raise FileNotFoundError(f"HTML file not found: {html_file}")
+
+    html_content = html_file.read_text(encoding="utf-8")
+    _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
+    _validate_preview_text(html_file, html_content, preview_text)
+    return html_content
+
+
 class NewsletterUploader:
     """Upload newsletters to Mailchimp as draft campaigns."""
 
@@ -74,13 +90,7 @@ class NewsletterUploader:
                 anything reaches Mailchimp
             Exception: If upload fails
         """
-        # Read HTML file
-        if not html_file.exists():
-            raise FileNotFoundError(f"HTML file not found: {html_file}")
-
-        html_content = html_file.read_text(encoding="utf-8")
-        _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
-        _validate_preview_text(html_file, html_content, preview_text)
+        html_content = read_checked_html(html_file, subject, preview_text, title)
 
         # Generate title from filename if not provided
         if title is None:
@@ -137,13 +147,7 @@ class NewsletterUploader:
                 anything reaches Mailchimp
             Exception: If update fails
         """
-        # Read HTML file
-        if not html_file.exists():
-            raise FileNotFoundError(f"HTML file not found: {html_file}")
-
-        html_content = html_file.read_text(encoding="utf-8")
-        _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
-        _validate_preview_text(html_file, html_content, preview_text)
+        html_content = read_checked_html(html_file, subject, preview_text, title)
 
         # Update campaign settings if provided
         if subject or preview_text or title:

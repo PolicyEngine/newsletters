@@ -2,7 +2,8 @@
 """
 Assign countries to Mailchimp subscribers based on email domains and tags.
 
-Uses domain-country-mapping.json for organization-specific mappings.
+Uses domain-country-mapping.json for organization-specific mappings. Asks a
+person at a terminal first; --dry-run shows counts only and changes nothing.
 """
 
 import json
@@ -11,10 +12,19 @@ import sys
 import requests
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from newsletter_uploader.confirm import (  # noqa: E402
+    NO_TERMINAL,
+    at_terminal,
+    parse_dry_run,
+    person_says_yes,
+)
+
 
 def load_mappings():
     """Load domain-country mappings from config file."""
-    config_path = Path(__file__).parent / "config" / "domain-country-mapping.json"
+    config_path = Path(__file__).resolve().parents[1] / "config" / "domain-country-mapping.json"
     with open(config_path) as f:
         return json.load(f)
 
@@ -65,6 +75,13 @@ def infer_country(email, tags, mappings):
 
 
 def main():
+    dry_run = parse_dry_run('Set COUNTRY from email domains and tags.')
+
+    # Refuse before fetching anything, so that no address is printed either
+    if not dry_run and not at_terminal():
+        print(NO_TERMINAL)
+        return 1
+
     API_KEY = os.getenv("MAILCHIMP_API_KEY")
     if not API_KEY:
         print("Error: MAILCHIMP_API_KEY not set")
@@ -87,7 +104,8 @@ def main():
         )
 
         if response.status_code != 200:
-            break
+            print(f"Error: couldn't read the list (HTTP {response.status_code}). Nothing was changed.")
+            return 1
 
         data = response.json()
         members = data.get("members", [])
@@ -133,6 +151,14 @@ def main():
     print(f"  US: {len(us_updates)}")
     print(f"  Unassigned: {len([m for m in all_members if m['status'] == 'subscribed']) - len(needs_update) - len([m for m in all_members if m['status'] == 'subscribed' and m.get('merge_fields', {}).get('COUNTRY', '').strip()])}")
 
+    if dry_run:
+        print("\nDry run: nothing was changed.")
+        return 0
+
+    if not needs_update:
+        print("\nNothing to change.")
+        return 0
+
     # Show examples
     print(f"\nUK examples:")
     for u in uk_updates[:5]:
@@ -145,18 +171,8 @@ def main():
     # Ask for confirmation
     print(f"\n{'='*70}")
 
-    # Check for --yes flag
-    if '--yes' not in sys.argv:
-        try:
-            response = input(f"Update {len(needs_update)} subscribers? (yes/no): ")
-            if response.lower() != 'yes':
-                print("Cancelled.")
-                return 0
-        except EOFError:
-            print("\nError: Interactive input not available. Use --yes flag to confirm.")
-            return 1
-    else:
-        print(f"Auto-confirming update of {len(needs_update)} subscribers (--yes flag)")
+    if not person_says_yes(f"Update {len(needs_update)} subscribers?"):
+        return 1
 
     # Perform updates
     print("\nUpdating subscribers...")

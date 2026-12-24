@@ -2,13 +2,24 @@
 """
 Sync COUNTRY merge field from Mailchimp's predicted location data.
 
-Uses location.country_code to set the COUNTRY merge field.
+Uses location.country_code to set the COUNTRY merge field for subscribers
+without one. Asks a person at a terminal first; --dry-run shows counts only
+and changes nothing.
 """
 
 import os
 import sys
 import requests
-import hashlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from newsletter_uploader.confirm import (  # noqa: E402
+    NO_TERMINAL,
+    at_terminal,
+    parse_dry_run,
+    person_says_yes,
+)
 
 
 # Map country codes to Mailchimp COUNTRY field values
@@ -43,6 +54,13 @@ COUNTRY_CODE_MAP = {
 
 
 def main():
+    dry_run = parse_dry_run("Set COUNTRY from Mailchimp's predicted location.")
+
+    # Refuse before fetching anything, so that no address is printed either
+    if not dry_run and not at_terminal():
+        print(NO_TERMINAL)
+        return 1
+
     API_KEY = os.getenv("MAILCHIMP_API_KEY")
     if not API_KEY:
         print("Error: MAILCHIMP_API_KEY not set")
@@ -62,7 +80,8 @@ def main():
         )
 
         if response.status_code != 200:
-            break
+            print(f"Error: couldn't read the list (HTTP {response.status_code}). Nothing was changed.")
+            return 1
 
         data = response.json()
         members = data.get("members", [])
@@ -117,6 +136,14 @@ def main():
     print(f"  US: {len(us_updates)}")
     print(f"  Other: {len(other_updates)}")
 
+    if dry_run:
+        print("\nDry run: nothing was changed.")
+        return 0
+
+    if not needs_update:
+        print("\nNothing to change.")
+        return 0
+
     print(f"\nUK examples:")
     for u in uk_updates[:10]:
         print(f"  {u['email']:45} | {u['country_code']} → {u['country_name']}")
@@ -128,17 +155,8 @@ def main():
     # Ask for confirmation
     print(f"\n{'='*70}")
 
-    if '--yes' not in sys.argv:
-        try:
-            response = input(f"Update {len(needs_update)} subscribers? (yes/no): ")
-            if response.lower() != 'yes':
-                print("Cancelled.")
-                return 0
-        except EOFError:
-            print("\nUse --yes flag to auto-confirm")
-            return 1
-    else:
-        print(f"Auto-confirming {len(needs_update)} updates (--yes flag)")
+    if not person_says_yes(f"Update {len(needs_update)} subscribers?"):
+        return 1
 
     # Perform updates
     print("\nSyncing COUNTRY from predicted location...")
