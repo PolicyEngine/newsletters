@@ -285,6 +285,7 @@ class TestAsksFirst:
     def args(self, html_file, target, subject="Made-up subject"):
         """Arguments for one upload."""
         text = ["--subject", subject, "--preview", "Made-up preview"]
+        text += ["--list-id", "made-up-list"]
         return [str(html_file), *target, *text, "--api-key", "test-key-us5"]
 
     def code(self, result):
@@ -300,7 +301,8 @@ class TestAsksFirst:
         result = runner.invoke(main, self.args(html_file, target), input=piped)
         assert result.exit_code == 1
         assert client.mock_calls == []
-        for shown in (str(html_file), "Made-up subject", "Made-up preview"):
+        args = self.args(html_file, target)
+        for shown in (args[0], "Made-up subject", "Made-up preview", "list: made-up"):
             assert shown in result.output
         if target == NEW:
             assert "Create a new" in result.output
@@ -308,33 +310,89 @@ class TestAsksFirst:
         else:
             assert "Replace the Mailchimp draft campaign draft42" in result.output
             assert "Audience: stays as set in that draft" in result.output
+            assert "in their own terminal" in result.output
+            assert "--confirm" not in result.output
 
-    @pytest.mark.parametrize("target", [NEW, REPLACE])
-    def test_the_code_lets_the_same_upload_through(
-        self, runner, html_file, client, target
-    ):
+    def test_the_code_lets_the_same_upload_through(self, runner, html_file, client):
         """After the person's yes, the second run writes what was shown."""
-        args = self.args(html_file, target)
+        args = self.args(html_file, NEW)
         code = self.code(runner.invoke(main, args))
         result = runner.invoke(main, [*args, "--confirm", code])
         assert result.exit_code == 0
+        client.create_campaign.assert_called_once()
         client.upload_content.assert_called_once()
-        assert client.create_campaign.called == (target == NEW)
-        assert client.update_campaign.called == (target == REPLACE)
 
-    @pytest.mark.parametrize("change", ["file", "subject", "target", "made up"])
+    @pytest.mark.parametrize("terminal", [False, True])
+    def test_a_code_never_replaces_a_draft(
+        self, runner, html_file, client, mocker, terminal
+    ):
+        """Not even the right code, and not at a terminal either."""
+        mocker.patch("newsletter_uploader.cli.at_terminal", lambda: terminal)
+        mocker.patch("newsletter_uploader.cli.confirmation_code", lambda *a, **k: "x")
+        args = [*self.args(html_file, REPLACE), "--confirm", "x"]
+        result = runner.invoke(main, args, input="yes\n")
+        assert result.exit_code == 1
+        assert "--confirm works only for a new draft" in result.output
+        assert client.mock_calls == []
+
+    def test_a_typed_yes_replaces_a_draft(self, runner, html_file, client, at_terminal):
+        """A person at a terminal is told what is lost, and can go on."""
+        args = self.args(html_file, REPLACE)
+        result = runner.invoke(main, args, input="yes\n")
+        assert result.exit_code == 0
+        assert "will be lost" in result.output
+        client.update_campaign.assert_called_once()
+        client.upload_content.assert_called_once()
+        client.create_campaign.assert_not_called()
+
+    @pytest.mark.parametrize("target", [NEW, REPLACE])
+    def test_a_file_changed_during_the_question_is_not_uploaded(
+        self, runner, html_file, client, at_terminal, mocker, target
+    ):
+        """What was read and shown is what goes up."""
+        shown = html_file.read_text()
+
+        def change_the_file_then_agree(question):
+            html_file.write_text("<html><body>Never shown</body></html>")
+            return True
+
+        mocker.patch(
+            "newsletter_uploader.cli.person_says_yes", change_the_file_then_agree
+        )
+        result = runner.invoke(main, self.args(html_file, target))
+        assert result.exit_code == 0
+        assert client.upload_content.call_args[0][1] == shown
+
+    def test_a_file_changed_after_the_code_check_is_not_uploaded(
+        self, runner, html_file, client, mocker
+    ):
+        """The run with a code also uploads the content the code was checked on."""
+        shown = html_file.read_text()
+        args = self.args(html_file, NEW)
+        code = self.code(runner.invoke(main, args))
+
+        def change_the_file(**kwargs):
+            html_file.write_text("<html><body>Never shown</body></html>")
+            return client
+
+        mocker.patch("newsletter_uploader.cli.MailchimpClient", change_the_file)
+        result = runner.invoke(main, [*args, "--confirm", code])
+        assert result.exit_code == 0
+        assert client.upload_content.call_args[0][1] == shown
+
+    @pytest.mark.parametrize("change", ["file", "subject", "list", "made up"])
     def test_the_code_covers_only_what_was_shown(
         self, runner, html_file, client, change
     ):
-        """A changed file, subject or target needs a new yes."""
+        """A changed file, subject or list needs a new yes."""
         code = self.code(runner.invoke(main, self.args(html_file, NEW)))
         args = self.args(html_file, NEW)
         if change == "file":
             html_file.write_text("<html><body>Changed</body></html>")
         elif change == "subject":
             args = self.args(html_file, NEW, subject="Another subject")
-        elif change == "target":
-            args = self.args(html_file, REPLACE)
+        elif change == "list":
+            args = [*args, "--list-id", "another-list"]
         else:
             code = "yes"
         result = runner.invoke(main, [*args, "--confirm", code])

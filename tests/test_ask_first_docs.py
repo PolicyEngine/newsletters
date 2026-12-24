@@ -38,3 +38,11 @@ def test_upload_draft_waits_for_a_yes_before_confirming():
     assert "--confirm" in second
     between = text.split(first + "\n", 1)[1].split(second, 1)[0]
     assert "wait" in between.lower()
+
+
+def test_upload_draft_leaves_a_replacement_to_the_person():
+    text = (ROOT / ".claude/commands/upload-draft.md").read_text(encoding="utf-8")
+    replacing = text.split("## Replacing a draft\n", 1)[1].split("\n## ", 1)[0]
+    assert "in their own terminal" in replacing
+    assert "Don't run it for them" in replacing
+    assert "```" not in replacing

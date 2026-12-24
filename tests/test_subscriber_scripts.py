@@ -35,6 +35,7 @@ class FakeMailchimp:
         self.members = {member["id"]: member for member in members}
         self.lookup_status = {}
         self.list_status = 200
+        self.write_status = 200
         self.writes = []
 
     def get(self, url, auth=None):
@@ -51,11 +52,11 @@ class FakeMailchimp:
         self.writes.append(("POST", url, json))
         if member_id(json["email_address"]) in self.members:
             return Response(400, {"title": "Member Exists"})
-        return Response(200)
+        return Response(self.write_status)
 
     def patch(self, url, auth=None, json=None):
         self.writes.append(("PATCH", url, json))
-        return Response(200)
+        return Response(self.write_status)
 
 
 def member_id(email):
@@ -86,9 +87,7 @@ def run(monkeypatch, capsys):
         contacts=None,
         tmp_path=None,
     ):
-        spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
-        script = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(script)
+        script = load(name)
         monkeypatch.setattr(script, "requests", mailchimp)
         if name == "assign_countries":
             mappings = {
@@ -125,6 +124,19 @@ def run(monkeypatch, capsys):
     return run_script
 
 
+def assert_counts_only(output):
+    """No address and no name, in any mode."""
+    assert "@" not in output and "Madeup" not in output
+
+
+def load(name):
+    """Import a script without running it."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
 def without_country():
     return FakeMailchimp(
         [
@@ -139,8 +151,9 @@ def without_country():
 @pytest.mark.parametrize("name", COUNTRY_SCRIPTS)
 def test_country_scripts_write_after_a_typed_yes(run, name):
     mailchimp = without_country()
-    code, _ = run(name, mailchimp, answer="yes")
+    code, output = run(name, mailchimp, answer="yes")
     assert code == 0
+    assert_counts_only(output)
     assert [(verb, body) for verb, _, body in mailchimp.writes] == [
         ("PATCH", {"merge_fields": {"COUNTRY": "United Kingdom"}})
     ] * 2
@@ -150,9 +163,20 @@ def test_country_scripts_write_after_a_typed_yes(run, name):
 @pytest.mark.parametrize("answer", ["no", "", None])
 def test_country_scripts_write_nothing_without_a_yes(run, name, answer):
     mailchimp = without_country()
-    code, _ = run(name, mailchimp, answer=answer)
+    code, output = run(name, mailchimp, answer=answer)
     assert code != 0
     assert mailchimp.writes == []
+    assert_counts_only(output)
+
+
+@pytest.mark.parametrize("name", COUNTRY_SCRIPTS)
+def test_failed_country_writes_are_counted_by_status_code(run, name):
+    mailchimp = without_country()
+    mailchimp.write_status = 500
+    _, output = run(name, mailchimp, answer="yes")
+    assert "Failed: 2" in output
+    assert "HTTP 500: 2" in output
+    assert_counts_only(output)
 
 
 @pytest.mark.parametrize("name", COUNTRY_SCRIPTS)
@@ -162,7 +186,7 @@ def test_country_dry_run_shows_counts_only(run, name):
     assert code == 0
     assert mailchimp.writes == []
     assert "2 subscribers" in output
-    assert "@" not in output and "Madeup" not in output
+    assert_counts_only(output)
 
 
 @pytest.mark.parametrize("name", COUNTRY_SCRIPTS)
@@ -176,12 +200,55 @@ def test_country_scripts_stop_when_the_list_cannot_be_read(run, name):
 
 
 def test_assign_countries_finds_its_mappings():
-    spec = importlib.util.spec_from_file_location(
-        "assign_countries", SCRIPTS / "assign_countries.py"
-    )
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    assert "uk_organizations" in script.load_mappings()
+    assert "uk_organizations" in load("assign_countries").load_mappings()
+
+
+@pytest.mark.parametrize(
+    "domain, ending, matches",
+    [
+        ("example.ac.uk", "uk", True),
+        ("EXAMPLE.CO.UK", "uk", True),
+        ("g.uky.edu", "uk", False),
+        ("example.uk.com", "uk", False),
+        ("exampleuk", "uk", False),
+        ("mail.example.com", "example.com", True),
+        ("example.com", "example.com", True),
+        ("another-example.com", "example.com", False),
+        ("example.com.net", "example.com", False),
+    ],
+)
+def test_domains_match_by_whole_labels_at_the_end(domain, ending, matches):
+    assert load("assign_countries").domain_ends_with(domain, ending) == matches
+
+
+@pytest.mark.parametrize(
+    "email, tags",
+    [
+        ("a@g.uky.example.com", []),
+        ("b@mail.uk.example.com", []),
+        ("c@example.com", []),
+        ("d@example.com", ["Not a Made-up grantee"]),
+    ],
+)
+def test_part_of_a_domain_or_tag_sets_no_country(email, tags):
+    """ "ample.com" isn't example.com, and part of a tag isn't the tag."""
+    mappings = {
+        "tags": {"us": ["Made-up grantee"]},
+        "uk_organizations": ["ample.com"],
+        "us_organizations": ["le.com"],
+    }
+    country, _ = load("assign_countries").infer_country(email, tags, mappings)
+    assert country is None
+
+
+def test_whole_domains_and_tags_set_the_country():
+    infer = load("assign_countries").infer_country
+    uk = {"tags": {"us": ["T"]}, "uk_organizations": ["example.com"]}
+    us = {"tags": {"us": []}, "uk_organizations": [], "us_organizations": []}
+    us["us_organizations"].append("example.com")
+    assert infer("a@mail.example.com", [], uk)[0] == "United Kingdom"
+    assert infer("a@example.com", ["t"], uk)[0] == "United States of America"
+    assert infer("a@example.com", [], us)[0] == "United States of America"
 
 
 @pytest.mark.parametrize("name", ALL_SCRIPTS)
@@ -213,7 +280,7 @@ def test_no_terminal_writes_nothing_and_shows_no_address(run, tmp_path, name):
     )
     assert code != 0
     assert mailchimp.writes == []
-    assert "@" not in output
+    assert_counts_only(output)
 
 
 @pytest.mark.parametrize("name", ALL_SCRIPTS)
@@ -253,7 +320,9 @@ def test_new_uk_contacts_are_added_after_a_yes(run, tmp_path):
     )
     assert code == 0
     assert "agreed to get the newsletter" in output
-    assert str(tmp_path / "uk_contacts.csv") in output
+    assert "scripts/uk_contacts.csv" in output
+    assert str(tmp_path) not in output
+    assert_counts_only(output)
     writes = {verb: body for verb, _, body in mailchimp.writes}
     assert len(mailchimp.writes) == 2
     assert writes["PATCH"] == {"merge_fields": {"COUNTRY": "United Kingdom"}}
@@ -290,7 +359,19 @@ def test_uk_contacts_dry_run_shows_counts_only(run, tmp_path):
     assert code == 0
     assert mailchimp.writes == []
     assert "would be added as subscribed: 1" in output
-    assert "@" not in output and "Madeup" not in output
+    assert_counts_only(output)
+
+
+def test_failed_uk_contact_writes_are_counted_by_status_code(run, tmp_path):
+    mailchimp = FakeMailchimp([member("old@example.com")])
+    mailchimp.write_status = 500
+    contacts = ["new@example.com", "old@example.com"]
+    code, output = run(
+        "add_uk_contacts", mailchimp, answer="yes", contacts=contacts, tmp_path=tmp_path
+    )
+    assert code != 0
+    assert "HTTP 500: 2" in output
+    assert_counts_only(output)
 
 
 @pytest.mark.parametrize("status", ["unsubscribed", "cleaned", "pending", "archived"])
@@ -339,4 +420,6 @@ def test_a_failed_lookup_is_not_a_new_person(run, tmp_path, status_code):
     )
     assert code != 0
     assert "Lookup failed, no change: 1" in output
+    assert f"HTTP {status_code}: 1" in output
+    assert_counts_only(output)
     assert mailchimp.writes == []
