@@ -41,7 +41,7 @@ These change subscribers in Mailchimp. Each one shows counts, then asks; only a 
 
 - `scripts/sync_country_from_location.py` - Set a missing COUNTRY from Mailchimp's predicted location
 - `scripts/assign_countries.py` - Set a missing COUNTRY from email domains and tags
-- `scripts/add_uk_contacts.py` - Add the people in `scripts/uk_contacts.csv`, who must have agreed to get the newsletter. It never changes the status of someone already on the list
+- `scripts/add_uk_contacts.py` - Add UK subscribers, who must have agreed to get the newsletter. It never changes the status of someone already on the list
 
 ## Development
 
