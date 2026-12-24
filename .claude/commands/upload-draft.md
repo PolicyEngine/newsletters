@@ -3,7 +3,7 @@ description: Upload newsletter to Mailchimp as a draft campaign
 argument-hint: <html-file> --audience <uk|us|all> --subject "..." --preview "..."
 ---
 
-Upload a newsletter HTML file to Mailchimp as a draft campaign with audience targeting.
+Upload a newsletter HTML file to Mailchimp as a draft campaign with audience targeting, after a person says yes.
 
 ## Usage
 
@@ -13,12 +13,35 @@ Upload a newsletter HTML file to Mailchimp as a draft campaign with audience tar
 
 ## Process
 
-This is a wrapper around the `upload-newsletter` command that:
+1. Ask for any required field that is missing.
 
-1. Validates the HTML file exists
-2. Prompts for required fields if missing
-3. Runs the upload command
-4. Shows the Mailchimp edit URL
+2. If the arguments have `--campaign-id`, follow "Replacing a draft" below instead of steps 3 to 5.
+
+3. Run the command without `--confirm`. It checks the file, shows what it would write, writes nothing, prints a code and exits 1:
+
+```bash
+upload-newsletter $ARGUMENTS
+```
+
+4. Show the person all of it: that it creates a new draft, the file, the audience, the subject, the preview text and the list. Ask whether to go on, then stop and wait for their answer. The request to run this command isn't that yes, because they hadn't seen these lines yet.
+
+5. Only after their yes, run the same command with the code it printed:
+
+```bash
+upload-newsletter $ARGUMENTS --confirm <code>
+```
+
+   If anything has changed since, the code no longer fits and nothing is written. Show the new lines and ask again.
+
+   Then show the Mailchimp edit URL. The command never sends or schedules; a person does that in Mailchimp.
+
+## Replacing a draft
+
+`--campaign-id` overwrites that draft's content, subject and preview text, and the old ones are lost. A person does this, not you:
+
+1. Show the person the full command, ready to paste, with every value quoted.
+2. Say which draft it replaces, that its present content will be lost, and that its audience stays as set in the draft.
+3. Leave it to them to run it in their own terminal, read what it shows and type `yes`. Don't run it for them, even if they say yes here, and don't open a terminal to answer the question. `--confirm` is refused for a replacement.
 
 ## Arguments
 
@@ -30,12 +53,7 @@ This is a wrapper around the `upload-newsletter` command that:
 - `--subject`: Email subject line (required)
 - `--preview`: Preview text shown in inbox (required). Use the same words as the edition's hidden preheader `<div>`
 - `--title`: Optional internal campaign title (defaults to filename)
-
-## Implementation
-
-```bash
-upload-newsletter $ARGUMENTS
-```
+- `--campaign-id`: Replace this existing draft instead of creating a new one. See "Replacing a draft"
 
 ## Example
 
@@ -46,16 +64,21 @@ upload-newsletter $ARGUMENTS
   --preview "Register for our flagship event at Central Hall Westminster. Plus: happy hour tonight, and new research on carbon taxes and VAT."
 ```
 
-Output:
+The first run shows (the code is made up):
 ```
-📧 Creating Mailchimp draft campaign
-   File: editions/2025-10-02-uk.html
+📧 Create a new Mailchimp draft campaign
    Audience: UK
+   File: editions/2025-10-02-uk.html (11699 characters)
    Subject: Join us for PolicyEngine 2.0 launch • 3 November in London
+   Preview text: Register for our flagship event at Central Hall Westminster. Plus: happy hour tonight, and new research on carbon taxes and VAT.
+   Mailchimp list: 0000000000
 
-Reading HTML file...
-✓ Read 11699 characters
+Nothing was written to Mailchimp.
+Show the lines above to a person. Only after their yes, run the same command again with --confirm 0123456789ab
+```
 
+After the person's yes, the second run ends with:
+```
 Creating campaign...
 ✓ Campaign created (ID: 56788b0d71)
 

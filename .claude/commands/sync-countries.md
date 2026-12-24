@@ -1,56 +1,43 @@
 ---
-description: Sync subscriber COUNTRY field from Mailchimp predicted location
+description: Show which subscriber COUNTRY fields could be set from Mailchimp's predicted location
 ---
 
-Run the country sync script to update subscriber COUNTRY fields based on Mailchimp's predicted location data.
-
-## What This Does
-
-Automatically assigns countries to subscribers who don't have the COUNTRY field set by:
-1. Reading Mailchimp's predicted location data (based on signup IP/engagement)
-2. Syncing to the COUNTRY merge field
-3. Enabling proper UK/US audience targeting
+Show how many subscribers without a COUNTRY could get one from Mailchimp's predicted location. You run only the dry run. A person makes the change.
 
 ## Process
 
-Run the sync script:
+1. Run the dry run. It reads the list, prints counts and changes nothing:
 
 ```bash
 export MAILCHIMP_API_KEY=$(grep MAILCHIMP_API_KEY .env | cut -d= -f2)
-python3 scripts/sync_country_from_location.py --yes
+python3 scripts/sync_country_from_location.py --dry-run
 ```
 
-This will:
-- Fetch all subscribers
-- Check those without COUNTRY set
-- Sync from `location.country_code` (GB → United Kingdom, US → United States of America, etc.)
-- Update in batch
+2. Show the person the counts. Say that a real run would write a COUNTRY for that many subscribers, taken from a location that Mailchimp predicts and that can be wrong.
 
-## Expected Output
+3. Stop there. If they want the change, they run `python3 scripts/sync_country_from_location.py` without options in their own terminal and type `yes` at its question. Don't run it for them, even if they say yes here, and don't open a terminal to answer the question.
+
+The script changes nothing without a terminal, and it has no option that skips the question.
+
+## Expected output
+
+The numbers here are made up:
 
 ```
 Fetching all subscribers...
-Found 564 total members
+Found 1000 total members
 
-Can sync 202 subscribers from predicted location:
-  UK (GB): 20
-  US: 145
-  Other: 37
+Can sync 100 subscribers from predicted location:
 
-Auto-confirming 202 updates (--yes flag)
+  UK (GB): 10
+  US: 70
+  Other: 20
 
-Syncing COUNTRY from predicted location...
-  Progress: 50/202...
-  Progress: 100/202...
-  Progress: 150/202...
-
-✅ Complete!
-   Success: 163
-   Failed: 39
+Dry run: nothing was changed.
 ```
 
-## When to Use
+## When to use
 
 - After importing new subscribers
 - Before creating audience-targeted campaigns
-- To improve UK vs US segmentation accuracy
+- To check UK vs US segmentation

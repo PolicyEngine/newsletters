@@ -78,7 +78,7 @@ Sync subscriber COUNTRY field from Mailchimp predicted location.
 /sync-countries
 ```
 
-Updates subscribers who don't have COUNTRY set by syncing from Mailchimp's predicted location data.
+Shows how many subscribers without a COUNTRY would get one from Mailchimp's predicted location. It runs only the dry run, which changes nothing. To make the change, a person runs the script in their own terminal and answers its question.
 
 ### /upload-draft
 Upload newsletter to Mailchimp as draft campaign.
@@ -87,7 +87,7 @@ Upload newsletter to Mailchimp as draft campaign.
 /upload-draft editions/2025-10-02-uk.html --audience uk --subject "..." --preview "..."
 ```
 
-Wrapper around `upload-newsletter` command with validation and helpful output.
+Shows the file, audience, subject and preview text, and whether it creates a new draft or replaces one. It creates a new draft only after a person says yes. To replace a draft, it gives the person the command to run themselves. It never sends or schedules.
 
 ### /preview-newsletter
 Preview newsletter with screenshots and validation.
