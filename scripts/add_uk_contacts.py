@@ -16,6 +16,7 @@ import hashlib
 import os
 import sys
 import requests
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -60,6 +61,12 @@ def is_member_exists(response):
         return False
 
 
+def print_status_codes(failed):
+    """Print how many requests failed with each status code."""
+    for status, count in failed.items():
+        print(f"    HTTP {status}: {count}")
+
+
 def main():
     dry_run = parse_dry_run("Add UK contacts from scripts/uk_contacts.csv.")
 
@@ -79,14 +86,15 @@ def main():
 
     # Look everyone up first. Nothing is written in this loop.
     new, set_country = [], []
-    already_set = left_alone = lookup_failed = 0
+    already_set = left_alone = 0
+    failed = Counter()
 
     for contact in contacts:
         response = requests.get(f"{MEMBERS_URL}/{contact['id']}", auth=auth)
         if response.status_code == 404:
             new.append(contact)
         elif response.status_code != 200:
-            lookup_failed += 1  # Unknown, so not treated as new
+            failed[response.status_code] += 1  # Unknown, so not treated as new
         else:
             member = response.json()
             if member.get('status') != 'subscribed':
@@ -96,22 +104,23 @@ def main():
             else:
                 set_country.append(contact)
 
-    print(f"List of people: {CSV_PATH}")
+    print(f"List of people: scripts/{CSV_PATH.name}")
     print(f"  People in the file: {len(contacts)}")
     print(f"  New, would be added as subscribed: {len(new)}")
     print(f"  Already subscribed, country would be set to {UK}: {len(set_country)}")
     print(f"  Already subscribed with that country, no change: {already_set}")
     print(f"  Unsubscribed, cleaned, pending or similar, no change: {left_alone}")
-    print(f"  Lookup failed, no change: {lookup_failed}")
+    print(f"  Lookup failed, no change: {failed.total()}")
+    print_status_codes(failed)
     print("\nEveryone added must have agreed to get the newsletter.")
 
     if dry_run:
         print("\nDry run: nothing was changed.")
-        return 1 if lookup_failed else 0
+        return 1 if failed else 0
 
     if not new and not set_country:
         print("\nNothing to change.")
-        return 1 if lookup_failed else 0
+        return 1 if failed else 0
 
     if not person_says_yes(
         f"\nAdd {len(new)} people who have agreed to get the newsletter, and set "
@@ -119,7 +128,7 @@ def main():
     ):
         return 1
 
-    added = updated = failed = 0
+    added = updated = 0
 
     for contact in set_country:
         response = requests.patch(
@@ -130,7 +139,7 @@ def main():
         if response.status_code == 200:
             updated += 1
         else:
-            failed += 1
+            failed[response.status_code] += 1
 
     for contact in new:
         # POST only creates: Mailchimp refuses it for someone on the list
@@ -151,15 +160,16 @@ def main():
         elif is_member_exists(response):
             left_alone += 1  # On the list after all: change nothing
         else:
-            failed += 1
+            failed[response.status_code] += 1
 
     print("\nDone.")
     print(f"  Added: {added}")
     print(f"  Country set: {updated}")
     print(f"  Already on the list and left alone: {already_set + left_alone}")
-    print(f"  Failed: {failed + lookup_failed}")
+    print(f"  Failed, lookups included: {failed.total()}")
+    print_status_codes(failed)
 
-    return 1 if failed or lookup_failed else 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

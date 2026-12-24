@@ -39,12 +39,17 @@ def read_checked_html(
     subject: Optional[str],
     preview_text: Optional[str],
     title: Optional[str],
+    html_content: Optional[str] = None,
 ) -> str:
-    """Read the HTML and raise if anything bound for Mailchimp fails a check."""
-    if not html_file.exists():
-        raise FileNotFoundError(f"HTML file not found: {html_file}")
+    """Return the HTML, or raise if anything bound for Mailchimp fails a check.
 
-    html_content = html_file.read_text(encoding="utf-8")
+    Reads the file only if no ``html_content`` is given.
+    """
+    if html_content is None:
+        if not html_file.exists():
+            raise FileNotFoundError(f"HTML file not found: {html_file}")
+        html_content = html_file.read_text(encoding="utf-8")
+
     _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
     _validate_preview_text(html_file, html_content, preview_text)
     return html_content
@@ -69,6 +74,7 @@ class NewsletterUploader:
         subject: str,
         preview_text: str,
         title: Optional[str] = None,
+        html_content: Optional[str] = None,
     ) -> Dict:
         """
         Upload newsletter HTML as a draft Mailchimp campaign.
@@ -79,6 +85,8 @@ class NewsletterUploader:
             subject: Email subject line
             preview_text: Preview text shown in inbox
             title: Optional internal campaign title (defaults to filename)
+            html_content: HTML already read from the file and shown to a person;
+                if given, the file isn't read again
 
         Returns:
             Dict with campaign_id and web_id
@@ -90,7 +98,9 @@ class NewsletterUploader:
                 anything reaches Mailchimp
             Exception: If upload fails
         """
-        html_content = read_checked_html(html_file, subject, preview_text, title)
+        html_content = read_checked_html(
+            html_file, subject, preview_text, title, html_content
+        )
 
         # Generate title from filename if not provided
         if title is None:
@@ -126,6 +136,7 @@ class NewsletterUploader:
         preview_text: Optional[str] = None,
         title: Optional[str] = None,
         from_name: Optional[str] = None,
+        html_content: Optional[str] = None,
     ) -> Dict:
         """
         Update an existing Mailchimp campaign.
@@ -136,6 +147,8 @@ class NewsletterUploader:
             subject: Optional new email subject line
             preview_text: Optional new preview text
             title: Optional new internal campaign title
+            html_content: HTML already read from the file and shown to a person;
+                if given, the file isn't read again
 
         Returns:
             Dict with campaign_id and web_id
@@ -147,7 +160,9 @@ class NewsletterUploader:
                 anything reaches Mailchimp
             Exception: If update fails
         """
-        html_content = read_checked_html(html_file, subject, preview_text, title)
+        html_content = read_checked_html(
+            html_file, subject, preview_text, title, html_content
+        )
 
         # Update campaign settings if provided
         if subject or preview_text or title:

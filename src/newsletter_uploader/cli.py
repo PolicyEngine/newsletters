@@ -51,7 +51,8 @@ def confirmation_code(html_content: str, **shown) -> str:
     "--confirm",
     "confirm_code",
     metavar="CODE",
-    help="Code from an earlier run of the same command, once a person has said yes",
+    help="Code from an earlier run of the same command, once a person has said "
+    "yes. New drafts only",
 )
 def main(
     html_file,
@@ -67,9 +68,10 @@ def main(
     """
     Upload newsletter HTML to Mailchimp as a draft campaign.
 
-    Shows what it would write, then asks. Without a terminal it writes nothing
-    and prints a code: show the summary to a person and, after their yes, run
-    the same command again with --confirm CODE.
+    Shows what it would write, then asks. Without a terminal it writes nothing.
+    For a new draft it then prints a code: show the summary to a person and,
+    after their yes, run the same command again with --confirm CODE. Replacing
+    a draft takes a yes typed at a terminal.
 
     \b
     Examples:
@@ -108,6 +110,17 @@ def main(
         )
         sys.exit(1)
 
+    # The replaced draft's content is lost, so a code isn't enough
+    if campaign_id and confirm_code is not None:
+        click.echo(
+            "Error: --confirm works only for a new draft. Nothing was written to "
+            f"Mailchimp. Replacing draft {campaign_id} loses its present content, "
+            "so a person has to run this command without --confirm in their own "
+            "terminal and type yes.",
+            err=True,
+        )
+        sys.exit(1)
+
     try:
         # Check everything first, so nobody is asked about a refused upload
         html_content = read_checked_html(html_file, subject, preview, title)
@@ -124,9 +137,10 @@ def main(
         click.echo(f"   Preview text: {preview}")
         if title:
             click.echo(f"   Internal title: {title}")
+        click.echo(f"   Mailchimp list: {list_id}")
         click.echo()
 
-        # Go on only after a person's yes to exactly this
+        # Go on only after a yes to exactly this
         code = confirmation_code(
             html_content,
             file=str(html_file),
@@ -135,9 +149,14 @@ def main(
             preview=preview,
             title=title,
             list_id=list_id,
-            campaign_id=campaign_id,
         )
-        if confirm_code is None and at_terminal():
+        if campaign_id:
+            if not person_says_yes(
+                f"Replace draft {campaign_id}? Its present content, subject and "
+                "preview text will be lost."
+            ):
+                sys.exit(1)
+        elif confirm_code is None and at_terminal():
             if not person_says_yes("Write this draft to Mailchimp?"):
                 sys.exit(1)
         elif confirm_code != code:
@@ -163,6 +182,7 @@ def main(
                 subject=subject,
                 preview_text=preview,
                 title=title,
+                html_content=html_content,
             )
             click.echo(f"✓ Campaign updated (ID: {campaign_id})")
             success_message = "✅ DRAFT CAMPAIGN UPDATED SUCCESSFULLY"
@@ -176,6 +196,7 @@ def main(
                 subject=subject,
                 preview_text=preview,
                 title=title,
+                html_content=html_content,
             )
             click.echo(f"✓ Campaign created (ID: {result['campaign_id']})")
             success_message = "✅ DRAFT CAMPAIGN CREATED SUCCESSFULLY"

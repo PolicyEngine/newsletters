@@ -244,15 +244,17 @@ The command creates a **draft campaign** (not sent) that you can review, test, a
 
 ### Ask a person first
 
-These commands change nothing in Mailchimp without a person's yes.
+These commands ask for a person's yes before they change Mailchimp. They can't check who answers: an agent could pass the code itself, and a program that imitates a terminal could type the yes. So wait for the person, every time.
 
-- `upload-newsletter` shows the file, audience, subject and preview text, and whether it creates a new draft or replaces the one given by `--campaign-id`. At a terminal it then asks. Without one, as when an agent runs it, it writes nothing, prints a code and exits 1. Show those lines to the person and wait. After their yes, run the same command again with `--confirm CODE`. The code fits only that file, audience, subject, preview text, title and draft: if any of them changes, show the new lines and ask again.
+- `upload-newsletter` shows the file, audience, subject and preview text, and whether it creates a new draft or replaces the one given by `--campaign-id`. At a terminal it then asks. Without one, as when an agent runs it, it writes nothing and exits 1.
+  - **New draft:** it also prints a code. Show the lines to the person and wait. After their yes, run the same command again with `--confirm CODE`. The code fits only that file, audience, subject, preview text, title and list: if any of them changes, show the new lines and ask again.
+  - **Replacing a draft:** the old draft's content is lost, so `--confirm` is refused. Give the person the full command. They run it in their own terminal and type `yes`.
 - `scripts/sync_country_from_location.py`, `scripts/assign_countries.py` and `scripts/add_uk_contacts.py` change subscribers. An agent runs them only with `--dry-run`, which shows counts and changes nothing. A person makes the change, in their own terminal, by typing `yes`. Never answer that question for them.
 - `scripts/add_uk_contacts.py` never changes the status of someone who is already on the list.
 
 ### Updating Existing Drafts
 
-**IMPORTANT:** When making changes to a newsletter that has already been uploaded to Mailchimp, **update the existing campaign** instead of creating a new one. Use `upload-newsletter` with `--campaign-id`, which runs the same checks as a new upload (see "Links"):
+**IMPORTANT:** When making changes to a newsletter that has already been uploaded to Mailchimp, **update the existing campaign** instead of creating a new one. Use `upload-newsletter` with `--campaign-id`, which runs the same checks as a new upload (see "Links"). A person runs it in their own terminal and types `yes`, because the draft's old content is lost:
 
 ```bash
 upload-newsletter editions/your-newsletter.html \

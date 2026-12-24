@@ -25,7 +25,7 @@ upload-newsletter editions/2025-10-01-uk.html \
   --preview "Preview text shown in inbox"
 ```
 
-   It shows the file, audience, subject and preview text, and whether it creates a new draft or replaces one, and writes only after you type `yes`. Without a terminal it writes nothing and prints a code; after a person's yes, run the same command again with `--confirm CODE`.
+   It shows the file, audience, subject and preview text, and whether it creates a new draft or replaces one, and writes only after you type `yes`. Without a terminal it writes nothing. For a new draft it prints a code; after a person's yes, run the same command again with `--confirm CODE`. Replacing a draft with `--campaign-id` always takes a `yes` typed at a terminal.
 
 4. Review the draft in Mailchimp and send when ready
 

@@ -10,6 +10,7 @@ and changes nothing.
 import os
 import sys
 import requests
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -56,7 +57,7 @@ COUNTRY_CODE_MAP = {
 def main():
     dry_run = parse_dry_run("Set COUNTRY from Mailchimp's predicted location.")
 
-    # Refuse before fetching anything, so that no address is printed either
+    # Refuse before fetching anything, so the list is read only for a dry run or a person
     if not dry_run and not at_terminal():
         print(NO_TERMINAL)
         return 1
@@ -121,7 +122,6 @@ def main():
         if country_name:
             needs_update.append({
                 'id': member['id'],
-                'email': member['email_address'],
                 'country_code': country_code,
                 'country_name': country_name
             })
@@ -144,14 +144,6 @@ def main():
         print("\nNothing to change.")
         return 0
 
-    print(f"\nUK examples:")
-    for u in uk_updates[:10]:
-        print(f"  {u['email']:45} | {u['country_code']} → {u['country_name']}")
-
-    print(f"\nUS examples:")
-    for u in us_updates[:5]:
-        print(f"  {u['email']:45} | {u['country_code']} → {u['country_name']}")
-
     # Ask for confirmation
     print(f"\n{'='*70}")
 
@@ -161,7 +153,7 @@ def main():
     # Perform updates
     print("\nSyncing COUNTRY from predicted location...")
     success = 0
-    failed = 0
+    failed = Counter()
 
     for i, update in enumerate(needs_update, 1):
         update_response = requests.patch(
@@ -179,12 +171,13 @@ def main():
             if success % 50 == 0:
                 print(f"  Progress: {success}/{len(needs_update)}...")
         else:
-            failed += 1
-            print(f"  ✗ Failed: {update['email']}")
+            failed[update_response.status_code] += 1
 
     print(f"\n✅ Complete!")
     print(f"   Success: {success}")
-    print(f"   Failed: {failed}")
+    print(f"   Failed: {failed.total()}")
+    for status, count in failed.items():
+        print(f"     HTTP {status}: {count}")
     print(f"\n   UK: {len(uk_updates)}")
     print(f"   US: {len(us_updates)}")
     print(f"   Other: {len(other_updates)}")

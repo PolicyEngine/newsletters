@@ -87,7 +87,7 @@ Upload newsletter to Mailchimp as draft campaign.
 /upload-draft editions/2025-10-02-uk.html --audience uk --subject "..." --preview "..."
 ```
 
-Shows the file, audience, subject and preview text, and whether it creates a new draft or replaces one. It writes to Mailchimp only after a person says yes, and never sends or schedules.
+Shows the file, audience, subject and preview text, and whether it creates a new draft or replaces one. It creates a new draft only after a person says yes. To replace a draft, it gives the person the command to run themselves. It never sends or schedules.
 
 ### /preview-newsletter
 Preview newsletter with screenshots and validation.

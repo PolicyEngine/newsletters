@@ -1,7 +1,8 @@
 """The question every command asks before it changes anything in Mailchimp.
 
-Only a person's typed "yes" at a terminal counts. No option answers it, and
-piped input such as ``echo yes |`` doesn't either.
+Only "yes" typed at a terminal counts. No option answers it, and piped input
+such as ``echo yes |`` doesn't either. A program that imitates a terminal could
+still answer it: this can't tell such a program from a person.
 
 Standard library only: the files in ``scripts/`` import this module without
 the package being installed.

@@ -15,15 +15,17 @@ Upload a newsletter HTML file to Mailchimp as a draft campaign with audience tar
 
 1. Ask for any required field that is missing.
 
-2. Run the command without `--confirm`. It checks the file, shows what it would write, writes nothing, prints a code and exits 1:
+2. If the arguments have `--campaign-id`, follow "Replacing a draft" below instead of steps 3 to 5.
+
+3. Run the command without `--confirm`. It checks the file, shows what it would write, writes nothing, prints a code and exits 1:
 
 ```bash
 upload-newsletter $ARGUMENTS
 ```
 
-3. Show the person all of it: the file, the audience, the subject, the preview text, and whether it creates a new draft or replaces the one with that number. If it replaces one, say that the draft's present content, subject and preview text will be overwritten. Ask whether to go on, then stop and wait for their answer. The request to run this command isn't that yes, because they hadn't seen these lines yet.
+4. Show the person all of it: that it creates a new draft, the file, the audience, the subject, the preview text and the list. Ask whether to go on, then stop and wait for their answer. The request to run this command isn't that yes, because they hadn't seen these lines yet.
 
-4. Only after their yes, run the same command with the code it printed:
+5. Only after their yes, run the same command with the code it printed:
 
 ```bash
 upload-newsletter $ARGUMENTS --confirm <code>
@@ -31,7 +33,15 @@ upload-newsletter $ARGUMENTS --confirm <code>
 
    If anything has changed since, the code no longer fits and nothing is written. Show the new lines and ask again.
 
-5. Show the Mailchimp edit URL. The command never sends or schedules; a person does that in Mailchimp.
+   Then show the Mailchimp edit URL. The command never sends or schedules; a person does that in Mailchimp.
+
+## Replacing a draft
+
+`--campaign-id` overwrites that draft's content, subject and preview text, and the old ones are lost. A person does this, not you:
+
+1. Show the person the full command, ready to paste, with every value quoted.
+2. Say which draft it replaces, that its present content will be lost, and that its audience stays as set in the draft.
+3. Leave it to them to run it in their own terminal, read what it shows and type `yes`. Don't run it for them, even if they say yes here, and don't open a terminal to answer the question. `--confirm` is refused for a replacement.
 
 ## Arguments
 
@@ -43,7 +53,7 @@ upload-newsletter $ARGUMENTS --confirm <code>
 - `--subject`: Email subject line (required)
 - `--preview`: Preview text shown in inbox (required). Use the same words as the edition's hidden preheader `<div>`
 - `--title`: Optional internal campaign title (defaults to filename)
-- `--campaign-id`: Replace this existing draft instead of creating a new one. Its audience stays as set in the draft
+- `--campaign-id`: Replace this existing draft instead of creating a new one. See "Replacing a draft"
 
 ## Example
 
@@ -61,6 +71,7 @@ The first run shows (the code is made up):
    File: editions/2025-10-02-uk.html (11699 characters)
    Subject: Join us for PolicyEngine 2.0 launch • 3 November in London
    Preview text: Register for our flagship event at Central Hall Westminster. Plus: happy hour tonight, and new research on carbon taxes and VAT.
+   Mailchimp list: 0000000000
 
 Nothing was written to Mailchimp.
 Show the lines above to a person. Only after their yes, run the same command again with --confirm 0123456789ab

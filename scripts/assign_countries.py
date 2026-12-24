@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import requests
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -27,6 +28,15 @@ def load_mappings():
     config_path = Path(__file__).resolve().parents[1] / "config" / "domain-country-mapping.json"
     with open(config_path) as f:
         return json.load(f)
+
+
+def domain_ends_with(domain, ending):
+    """Whether the domain is the ending or under it, comparing whole labels.
+
+    "example.ac.uk" ends with "uk"; "g.uky.edu" doesn't.
+    """
+    labels = ending.lower().split('.')
+    return domain.lower().split('.')[-len(labels):] == labels
 
 
 def infer_country(email, tags, mappings):
@@ -47,28 +57,28 @@ def infer_country(email, tags, mappings):
     if tags:
         tag_names = [t.lower() for t in tags]
         for tag in mappings['tags']['us']:
-            if tag.lower() in ' '.join(tag_names):
+            if tag.lower() in tag_names:
                 return 'United States of America', f'Tag: {tag}'
 
     # Clear UK domain patterns
-    if any(pattern in domain for pattern in ['.uk', '.ac.uk', '.gov.uk', '.co.uk', '.org.uk']):
+    if domain_ends_with(domain, 'uk'):
         return 'United Kingdom', 'UK domain'
 
     # Clear US domain patterns
-    if domain.endswith('.edu') or domain.endswith('.gov'):
+    if domain_ends_with(domain, 'edu') or domain_ends_with(domain, 'gov'):
         return 'United States of America', 'US domain (.edu/.gov)'
 
-    if domain.endswith('.us'):
+    if domain_ends_with(domain, 'us'):
         return 'United States of America', 'US domain (.us)'
 
     # Check UK organizations (non-obvious TLDs)
     for org in mappings['uk_organizations']:
-        if org in domain:
+        if domain_ends_with(domain, org):
             return 'United Kingdom', f'UK org: {org}'
 
     # Check US organizations (non-obvious TLDs)
     for org in mappings['us_organizations']:
-        if org in domain:
+        if domain_ends_with(domain, org):
             return 'United States of America', f'US org: {org}'
 
     return None, 'Unknown (generic domain)'
@@ -77,7 +87,7 @@ def infer_country(email, tags, mappings):
 def main():
     dry_run = parse_dry_run('Set COUNTRY from email domains and tags.')
 
-    # Refuse before fetching anything, so that no address is printed either
+    # Refuse before fetching anything, so the list is read only for a dry run or a person
     if not dry_run and not at_terminal():
         print(NO_TERMINAL)
         return 1
@@ -132,14 +142,12 @@ def main():
             continue  # Already has country
 
         tags = [t['name'] for t in member.get('tags', [])]
-        inferred_country, reason = infer_country(member['email_address'], tags, mappings)
+        inferred_country, _ = infer_country(member['email_address'], tags, mappings)
 
         if inferred_country:
             needs_update.append({
                 'id': member['id'],
-                'email': member['email_address'],
-                'country': inferred_country,
-                'reason': reason
+                'country': inferred_country
             })
 
     # Show summary
@@ -159,15 +167,6 @@ def main():
         print("\nNothing to change.")
         return 0
 
-    # Show examples
-    print(f"\nUK examples:")
-    for u in uk_updates[:5]:
-        print(f"  {u['email']:45} | {u['reason']}")
-
-    print(f"\nUS examples:")
-    for u in us_updates[:5]:
-        print(f"  {u['email']:45} | {u['reason']}")
-
     # Ask for confirmation
     print(f"\n{'='*70}")
 
@@ -177,7 +176,7 @@ def main():
     # Perform updates
     print("\nUpdating subscribers...")
     success = 0
-    failed = 0
+    failed = Counter()
 
     for update in needs_update:
         update_response = requests.patch(
@@ -195,12 +194,13 @@ def main():
             if success % 50 == 0:
                 print(f"  Updated {success}/{len(needs_update)}...")
         else:
-            failed += 1
-            print(f"  Failed: {update['email']}")
+            failed[update_response.status_code] += 1
 
     print(f"\n✅ Complete!")
     print(f"   Success: {success}")
-    print(f"   Failed: {failed}")
+    print(f"   Failed: {failed.total()}")
+    for status, count in failed.items():
+        print(f"     HTTP {status}: {count}")
     print(f"\n   UK subscribers: {len(uk_updates)}")
     print(f"   US subscribers: {len(us_updates)}")
 
