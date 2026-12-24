@@ -28,16 +28,16 @@ Use the `newsletter-previewer` subagent to:
 - No modern CSS features or CSS variables
 - Table-based layouts
 - Full image URLs pinned to a commit SHA, not a branch name or `main`
-- A solid `background-color` behind the hero and feature-card gradients (the hero's accent bar has none; see `CLAUDE.md`)
+- No gradients, or a solid `background-color` behind any that the edition adds
 - Hidden preheader matches the campaign's preview text
-- All four Mailchimp merge tags present
+- All six Mailchimp merge tags present: `*|ARCHIVE|*` in the header, and `*|FORWARD|*`, `*|EMAIL|*`, `*|UNSUB|*`, `*|UPDATE_PROFILE|*` and `*|LIST:ADDRESSLINE|*` in the footer
 
 **Visual Quality:**
-- Logo renders
-- Colors match the palette in `CLAUDE.md` (Inter, teal, dark `#0F1419` page)
+- Teal PNG logo renders
+- Colors and font match `CLAUDE.md` (light grey `#F2F4F7` page, white container, teal accents, Inter)
 - Buttons styled correctly (teal `#319795`)
 - Text readable and properly spaced
-- White sections separated by `#E2E8F0` dividers
+- `#E2E8F0` dividers between sections
 
 **Content:**
 - All links valid and working

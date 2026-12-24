@@ -24,18 +24,19 @@ Create a new newsletter HTML file from PolicyEngine research posts and optional 
    - Match each requested slug against the catalog's `filename` entries. Take the part of each filename before its first dot, lowercase it, and replace every `_` with `-`.
    - Use the exact `filename` from the matching entry under `../policyengine-app-v2/app/src/data/posts/articles/`. For example, `benefit-uprating-25` maps to `Benefit-uprating-25.md`, `repealing-the-two-child-limit` to `repealing_the_two_child_limit.md`, and `tax-cuts-for-workers-act` to `tax-cuts-for-workers-act.ipynb`.
    - If the sibling checkout or an article file is missing, or a slug has no unique catalog match, report the problem before drafting.
-   - Pass the resolved article path and site slug to the `newsletter-writer` subagent.
-   - Generate a white `section-pad` section with key findings, an optional image and the teal button
+   - Find the most recent edition in `editions/` for the audience (`*-uk*.html` or `*-us*.html`). For `all`, take the most recent of either.
+   - Pass the resolved article path, the site slug and that edition's path to the `newsletter-writer` subagent.
+   - Generate a `class="pad"` section with key findings, an optional image and the teal button
 
 3. **Compile newsletter** following "Newsletter Template Structure" in `CLAUDE.md`:
-   - Copy the most recent edition in `editions/` to a new file named `YYYY-MM-DD-{audience}.html` with the planned send date
-   - Set the `<title>` and the header date to the send date (e.g. `PolicyEngine UK &middot; 27 October 2026`)
-   - Keep the header's white PNG logo, pinned to its commit SHA
+   - Copy that edition to a new file named `YYYY-MM-DD-{audience}.html` with the planned send date
+   - Set the `<title>` and the header date to the send date in the audience's format (`7 December 2026` for UK, `December 1, 2026` for US)
+   - Keep the header's teal PNG logo, pinned to its commit SHA
    - Put the event in the hero if `--event` provided; otherwise use the hero for the edition's headline
-   - Replace the old sections with the research sections
+   - Replace the old sections and links. Update the "Also in this issue" jump links and their section anchors, and keep a divider row before each section.
    - Write the hidden preheader `<div>`, and use the same words for `--preview` when uploading
    - Commit and push any new images, then replace each `<commit-sha>` in image URLs with the full 40-character SHA of that pushed commit (never a branch name or `main`)
-   - Keep the sign-off, and the footer with all four Mailchimp merge tags
+   - Keep the sign-off and all six Mailchimp merge tags: `*|ARCHIVE|*` in the header and the other five in the footer
    - Run `bash scripts/lint-newsletters.sh`
 
 4. **Show result**:
