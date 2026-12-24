@@ -38,6 +38,7 @@ def test_only_a_typed_yes_at_a_terminal_counts(typed, code):
     """At a terminal, "yes" goes on; anything else, or end of input, doesn't."""
     person, terminal = os.openpty()
     try:
+        os.set_blocking(person, False)  # Fail, rather than hang, on no output
         os.write(person, typed.encode())
         result = run_ask(stdin=terminal, stdout=terminal)
         shown = os.read(person, 4096).decode()
