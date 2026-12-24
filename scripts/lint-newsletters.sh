@@ -52,6 +52,26 @@ check_hosting_links() {
     fi
 }
 
+# Fail any edition whose hidden preheader exceeds Mailchimp's 150-character
+# preview text limit.
+check_preview_text() {
+    local file="$1" preview preview_status=0
+    if [ -z "$PYTHON" ]; then
+        return
+    fi
+    preview=$(PYTHONPATH="$SCRIPT_DIR/../src" "$PYTHON" -m newsletter_uploader.preview_text "$file") || preview_status=$?
+    if [ "$preview_status" -eq 1 ] && [ -n "$preview" ]; then
+        echo "    ❌ ERROR: Hidden preheader exceeds Mailchimp's 150-character preview text limit (line ${preview%%:*}: ${preview#*:} chars)."
+        if [ -n "$GITHUB_ACTIONS" ]; then
+            echo "::error file=$file,line=${preview%%:*}::Hidden preheader is ${preview#*:} characters, exceeding Mailchimp's 150-character preview text limit."
+        fi
+        ERRORS=$((ERRORS + 1))
+    elif [ "$preview_status" -ne 0 ] || [ -n "$preview" ]; then
+        echo "    ❌ ERROR: Couldn't check $file preheader length (checker exit $preview_status). Fix the checker before committing."
+        ERRORS=$((ERRORS + 1))
+    fi
+}
+
 echo "Checking newsletter HTML files..."
 if [ -z "$PYTHON" ]; then
     echo "  python3 not found, so the image-pinning warning and the hosting-address check are skipped."
@@ -81,6 +101,7 @@ for file in editions/*.html; do
     # unpinned_images.py reads the src attributes with an HTML parser.
     edition_date="$(file_date "$file")"
     check_hosting_links "$file"
+    check_preview_text "$file"
 
     if [ "$edition_date" -ge "$SHA_PINNED_FROM" ] && [ -n "$PYTHON" ]; then
         unpinned=$("$PYTHON" "$SCRIPT_DIR/unpinned_images.py" "$file") || unpinned=""

@@ -6,6 +6,8 @@ from typing import Dict, Optional
 
 import requests
 
+from .preview_text import check_preview_text_length
+
 # Mailchimp's limit for tracking.google_analytics.
 GA_NAME_MAX = 50
 GA_NAME_PREFIX = "pe-newsletter-"
@@ -77,8 +79,10 @@ class MailchimpClient:
             Campaign data from Mailchimp API
 
         Raises:
+            PreviewTextLengthError: If preview text exceeds 150 characters
             Exception: If campaign creation fails
         """
+        check_preview_text_length(preview_text)
         campaign_data = {
             "type": "regular",
             "recipients": {"list_id": self.list_id},
@@ -166,6 +170,7 @@ class MailchimpClient:
         if subject is not None:
             settings["subject_line"] = subject
         if preview_text is not None:
+            check_preview_text_length(preview_text)
             settings["preview_text"] = preview_text
         if title is not None:
             settings["title"] = title

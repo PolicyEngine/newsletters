@@ -9,13 +9,13 @@ Converts PolicyEngine research posts into email-compatible newsletter HTML secti
 
 **Usage:**
 - Automatically invoked when creating newsletter sections
-- Reads markdown research posts
+- Reads research posts in Markdown files and Jupyter notebooks
 - Generates styled HTML with key findings
 - Maintains brand colors and email compatibility
 
 **Example:**
 ```
-Use newsletter-writer to create a section for uk-carbon-tax-dividend.md
+Use newsletter-writer to create a section for Benefit-uprating-25.md
 ```
 
 ### campaign-analyzer
@@ -32,12 +32,12 @@ Use campaign-analyzer to analyze our last 6 months of newsletters
 ```
 
 ### newsletter-previewer
-Opens newsletter HTML in browser, captures screenshots, and validates email compatibility.
+Opens newsletter HTML in a browser, captures screenshots, and checks for common email compatibility issues.
 
 **Usage:**
 - Opens HTML in browser for visual review
-- Takes screenshots at desktop (600px) and mobile (320px) widths
-- Validates email client compatibility
+- Takes screenshots at desktop (700px) and mobile (320px) widths
+- Checks the HTML against the email compatibility checklist
 - Checks links and images
 
 **Example:**
@@ -51,7 +51,7 @@ Use newsletter-previewer to preview editions/2025-10-02-uk.html
 Generate a complete newsletter from blog posts and events.
 
 ```bash
-/create-newsletter --posts uk-carbon-tax,uk-vat --event nov-3-london --audience uk
+/create-newsletter --posts benefit-uprating-25,repealing-the-two-child-limit --audience uk
 ```
 
 Creates a new HTML file in `editions/` with:
@@ -96,7 +96,7 @@ Preview newsletter with screenshots and validation.
 /preview-newsletter editions/2025-10-02-uk.html
 ```
 
-Opens HTML in browser, captures screenshots at different viewport sizes, and validates email compatibility.
+Runs `newsletter-previewer` on the supplied HTML file.
 
 ## File Structure
 
@@ -104,12 +104,14 @@ Opens HTML in browser, captures screenshots at different viewport sizes, and val
 .claude/
 ├── agents/
 │   ├── newsletter-writer.md
-│   └── campaign-analyzer.md
+│   ├── campaign-analyzer.md
+│   └── newsletter-previewer.md
 ├── commands/
 │   ├── create-newsletter.md
 │   ├── campaign-stats.md
 │   ├── sync-countries.md
-│   └── upload-draft.md
+│   ├── upload-draft.md
+│   └── preview-newsletter.md
 └── README.md (this file)
 ```
 

@@ -8,8 +8,8 @@ Create a new newsletter HTML file from PolicyEngine research posts and optional 
 ## Usage
 
 ```bash
-/create-newsletter --posts uk-carbon-tax,uk-vat --event nov-3-london --audience uk
-/create-newsletter --posts harris-ctc,trump-tax --audience us
+/create-newsletter --posts benefit-uprating-25,repealing-the-two-child-limit --audience uk
+/create-newsletter --posts harris-ctc,tax-cuts-for-workers-act --audience us
 ```
 
 ## Process
@@ -19,21 +19,24 @@ Create a new newsletter HTML file from PolicyEngine research posts and optional 
    - `--event`: Optional event slug (looks for matching .md file or Luma link)
    - `--audience`: Target audience (uk, us, or all) - defaults to all
 
-2. **Choose the layout and write sections**:
-   - Select the UK or US layout for the audience. For `all`, choose the layout that fits the content.
-   - Find the most recent edition in `editions/` for that layout (`*-uk*.html` or `*-us*.html`)
-   - Find each post in `../policyengine-app/src/posts/articles/`
-   - Give the post and selected edition paths to the `newsletter-writer` subagent to generate a section with key findings and an optional image
+2. **Resolve each post before writing**:
+   - Read `../policyengine-app-v2/app/src/data/posts/posts.json` from the sibling app-v2 checkout.
+   - Match each requested slug against the catalog's `filename` entries. Take the part of each filename before its first dot, lowercase it, and replace every `_` with `-`.
+   - Use the exact `filename` from the matching entry under `../policyengine-app-v2/app/src/data/posts/articles/`. For example, `benefit-uprating-25` maps to `Benefit-uprating-25.md`, `repealing-the-two-child-limit` to `repealing_the_two_child_limit.md`, and `tax-cuts-for-workers-act` to `tax-cuts-for-workers-act.ipynb`.
+   - If the sibling checkout or an article file is missing, or a slug has no unique catalog match, report the problem before drafting.
+   - Find the most recent edition in `editions/` for the audience (`*-uk*.html` or `*-us*.html`). For `all`, take the most recent of either.
+   - Pass the resolved article path, the site slug and that edition's path to the `newsletter-writer` subagent.
+   - Generate a `class="pad"` section with key findings, an optional image and the teal button
 
 3. **Compile newsletter** following "Newsletter Template Structure" in `CLAUDE.md`:
-   - Copy the selected edition to a new file named `YYYY-MM-DD-{audience}.html` with the planned send date
-   - Set the `<title>` and the header date to the send date in the selected edition's date format
-   - Keep the header's pinned PNG logo (`white.png` for UK, `teal.png` for US)
+   - Copy that edition to a new file named `YYYY-MM-DD-{audience}.html` with the planned send date
+   - Set the `<title>` and the header date to the send date in the audience's format (`7 December 2026` for UK, `December 1, 2026` for US)
+   - Keep the header's teal PNG logo, pinned to its commit SHA
    - Put the event in the hero if `--event` provided; otherwise use the hero for the edition's headline
-   - Replace the old sections and links. Update the jump links and their section anchors when present.
+   - Replace the old sections and links. Update the "Also in this issue" jump links and their section anchors, and keep a divider row before each section.
    - Write the hidden preheader `<div>`, and use the same words for `--preview` when uploading
    - Commit and push any new images, then replace each `<commit-sha>` in image URLs with the full 40-character SHA of that pushed commit (never a branch name or `main`)
-   - Keep the sign-off and the selected layout's Mailchimp merge tags, including `*|ARCHIVE|*` in the US header and `*|FORWARD|*` in the US footer
+   - Keep the sign-off and all six Mailchimp merge tags: `*|ARCHIVE|*` in the header and the other five in the footer
    - Run `bash scripts/lint-newsletters.sh`
 
 4. **Show result**:

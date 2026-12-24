@@ -23,130 +23,29 @@ newsletters/
 
 ## Newsletter Template Structure
 
-UK and US editions use different layouts, so copy the latest edition for your audience (see "Creating New Newsletters").
+UK and US editions share one layout: a light grey page, a bordered white container and no gradients. This section describes it from the two December 2026 editions, `editions/2026-12-07-uk.html` (#47) and `editions/2026-12-01-us.html` (#45). Copy the latest edition for your audience (see "Creating New Newsletters").
 
-- **UK layout** (dark page, teal gradient hero, white sections): "Head" through "Images" below describe it, from `editions/2026-10-20-uk.html` (#28) and `editions/2026-10-26-uk.html` (#31). "The 29 October UK edition" lists what `editions/2026-10-29-uk.html` adds.
-- **US layout** (light grey page, bordered white container, no gradients): "US layout" lists how it differs. `editions/2026-09-08-us-v2.html` first used it, and `editions/2026-10-29-us.html` follows it. The US editions from `2026-01-30-us.html` to `2026-05-19-us.html` have a dark page and gradients, so don't copy from them.
+The two audiences differ only in these details:
 
-Editions from `2025-11-26-uk-prebudget.html` on use Inter and the teal palette, except `2025-12-08-uk-autumn-budget.html`. Editions before that use Roboto (except `2024-03-28.html`, which uses Helvetica Neue), most with a blue palette (`#2C6496`), so don't copy from them.
+| Detail | UK | US |
+|---|---|---|
+| `<html lang>` | `en-GB` | `en` |
+| `<title>` | `PolicyEngine UK &middot; 7 December 2026` | `PolicyEngine US &middot; December 1, 2026` |
+| Date in the header | `7 December 2026` | `December 1, 2026` |
+| Website link in the footer | `https://www.policyengine.org/uk`, shown as `policyengine.org/uk` | `https://www.policyengine.org/us`, shown as `policyengine.org` |
+
+**Past layouts: don't copy from them.** The three October 2026 UK editions (`2026-10-20-uk.html`, `2026-10-26-uk.html` and `2026-10-29-uk.html`) have a dark page (`#0F1419`), a teal gradient hero and the `white.png` logo. The US editions from `2026-01-30-us.html` to `2026-05-19-us.html` also have a dark page and gradients. Older editions vary, and some use Roboto and a blue palette (`#2C6496`).
 
 ### Head
 
-- `<!DOCTYPE html>`, `<html lang="en">`, UTF-8 and viewport metas, and a `<title>` of the form `PolicyEngine UK &middot; 27 October 2026` (send date, British format).
+- `<!DOCTYPE html>`, `<html>` with the audience's `lang`, UTF-8 and viewport metas, and a `<title>` with the send date.
+- **Colour-scheme metas**: `<meta name="color-scheme" content="light">` and `<meta name="supported-color-schemes" content="light">`.
 - **Font: Inter** from Google Fonts:
   ```html
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   ```
-  `<body>` sets `font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;` so clients that ignore the `<link>`, such as Gmail, use a system sans. Classic Outlook for Windows (2007–2016) is the exception: caniemail notes that it ignores the stack for a font declared with `@font-face` and falls back to Times New Roman unless `mso-font-alt` sets the fallback, and the editions described here don't set it. The `h1` and the card `h2` ask for `font-weight:800`, which the link doesn't load, so they render at 700 where Inter loads; add `800` to `wght@` if you want the heavier weight.
-- **Mobile media query**: apart from the font `<link>`, the only CSS outside inline `style` attributes is one block in `<head>`. It overrides inline values with `!important`, keyed to classes on the container table, its cells and the headings:
-  ```html
-  <style type="text/css">
-    @media only screen and (max-width: 620px) {
-      .container { width: 100% !important; }
-      .outer-pad { padding: 20px 6px !important; }
-      .hero-pad { padding: 28px 18px 24px 18px !important; }
-      .section-pad { padding: 28px 18px !important; }
-      .hero-title { font-size: 24px !important; line-height: 1.15 !important; }
-    }
-  </style>
-  ```
-  That is the block in `2026-10-26-uk.html`. `2026-10-20-uk.html` also has `.card-pad { padding: 22px 18px !important; }` and `.h2 { font-size: 21px !important; }` for its feature card, plus `.col-stack` / `.col-spacer` rules for two-column rows that it doesn't use. Keep the rules for the classes your edition uses.
-
-### Layout, top to bottom
-
-Both layouts use nested tables with inline styles. This list follows the UK layout.
-
-1. `<body>` with `margin:0;padding:0;background-color:#0F1419;` and the font stack above.
-2. **Hidden preheader**, first thing in `<body>`: `<div style="display:none;max-height:0;overflow:hidden;">…</div>`. See the preview-text note below.
-3. An outer full-width table (`background-color:#0F1419`) whose centred cell (`class="outer-pad"`, `padding:32px 12px`) holds the `class="container"` table: `width="600"` and `style="max-width:600px;width:100%;"`.
-4. **Header row**: the white PolicyEngine logo PNG on the left (`height:24px;width:auto;opacity:0.9;`) and the send date on the right (`11px`, weight 500, uppercase, `letter-spacing:0.1em`, `#4FD1C5`), e.g. `27 October 2026`.
-5. **Hero** (`class="hero-pad"`, `padding:48px 40px 40px 40px`, `border-radius:16px 16px 0 0`): `background: linear-gradient(165deg, #1D4044 0%, #234E52 40%, #285E61 100%); background-color:#234E52;`. Inside: a 48×3px accent bar (`linear-gradient(90deg, #4FD1C5 0%, #81E6D9 100%)`), the `h1` (`class="hero-title"`, 28px, weight 800, `#FFFFFF`, `letter-spacing:-0.02em`) and one standfirst paragraph (15px, `#B2F5EA`).
-6. **Sections**: one `<tr><td class="section-pad">` per item, `background-color:#FFFFFF;padding:28px 40px;border-bottom:1px solid #E2E8F0;`. A section can hold:
-   - an eyebrow label: 10px, weight 700, uppercase, `letter-spacing:0.15em`, `#319795` (e.g. `Online webinar &middot; Wednesday 28 October`);
-   - a title paragraph: 16px, weight 700, `#1D4044`;
-   - body paragraphs: 13px, `line-height:1.6`, `#475569`;
-   - a "What we find" list: an 11px uppercase `#319795` label, then a table of rows, each a 16px-wide `&bull;` cell and a 12px `#475569` text cell, with figures in `<strong style="color:#1D4044;">`;
-   - a linked image: `width="520"` and `style="width:100%;max-width:520px;height:auto;display:block;border-radius:8px;border:1px solid #E2E8F0;margin:0 0 16px 0;"`, with `alt` text that states what the image shows, figures included;
-   - a centred button: `<div style="text-align:center;"><a href="…" style="display:inline-block;padding:12px 24px;background-color:#319795;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;border-radius:6px;">Register for the webinar &rarr;</a></div>`.
-7. **Feature card** (optional; the JOSS paper in `2026-10-20-uk.html`): inside a section cell, a table with the hero's gradient and `background-color:#234E52`, `border-radius:12px`, and a `class="card-pad"` cell (`padding:28px 28px`). Eyebrow 11px `#81E6D9`; `h2` (`class="h2"`) 20px, weight 800, `#FFFFFF`; body 14px `#B2F5EA`; image up to 472px wide on a white background.
-8. **Inline links** in body text: `color:#319795;font-weight:600;text-decoration:none;`, ending `&nbsp;&rarr;`.
-9. **Sign-off**: the last white cell, also `class="section-pad"`, with `padding:32px 40px;border-radius:0 0 16px 16px;`: `Best wishes,<br>` then `The PolicyEngine Team` in `#1D4044`, weight 600.
-10. **Footer**, on the dark background below the white sections:
-    - a centred row of links, 12px, weight 500, `#81E6D9`, `margin:0 16px`: X (`https://x.com/ThePolicyEngine`), LinkedIn (`https://www.linkedin.com/company/thepolicyengine`) and Website (`https://www.policyengine.org/uk` in UK editions);
-    - the Mailchimp merge tags, centred, 11px, `#64748B`. Keep all four:
-      ```html
-      This email was sent to <a href="mailto:*|EMAIL|*" style="color:#64748B;">*|EMAIL|*</a><br>
-      <a href="*|UNSUB|*" style="color:#64748B;">Unsubscribe</a> &middot; <a href="*|UPDATE_PROFILE|*" style="color:#64748B;">Update preferences</a><br>
-      <span style="color:#4B5563;">*|LIST:ADDRESSLINE|*</span>
-      ```
-
-### Palette
-
-Hard-code these hex values inline. Don't use CSS variables: caniemail lists Gmail as unable to declare custom properties and most Outlook clients as not supporting them. Most values are `@policyengine/ui-kit` tokens (`src/theme/tokens.css`), named here so new shades come from the same scales. This table lists the UK layout's colours; "US layout" adds four.
-
-| Hex | ui-kit token | Used for |
-|---|---|---|
-| `#0F1419` | none | page background (`<body>` and outer table) |
-| `#1D4044` | `--color-teal-900` | gradient start; section titles, `<strong>` figures, sign-off name |
-| `#234E52` | `--color-teal-800` | gradient middle; the solid `background-color` behind the hero and card gradients |
-| `#285E61` | `--color-teal-700` | gradient end |
-| `#319795` | `--color-teal-500` | eyebrow labels, "What we find" labels, buttons, inline links |
-| `#4FD1C5` | `--color-teal-300` | header date; accent bar start |
-| `#81E6D9` | `--color-teal-200` | accent bar end; card eyebrow; footer social links |
-| `#B2F5EA` | `--color-teal-100` | text on the hero and the card |
-| `#FFFFFF` | none on the scales (semantic `--background`, `--card`) | section backgrounds; headings on dark; button text |
-| `#475569` | `--color-gray-600` | body text |
-| `#E2E8F0` | `--color-gray-200` | section dividers, image borders |
-| `#64748B` | `--color-gray-500` | footer text and links |
-| `#4B5563` | none | footer postal address (the `LIST:ADDRESSLINE` merge tag) |
-
-### Images
-
-Pin every `src` to a full 40-character commit SHA with an absolute `raw.githubusercontent.com` URL, never a branch name. Every edition described here does this, except for the three Mailchimp-hosted images in `2026-10-29-uk.html` (see "The 29 October UK edition").
-
-- **Edition images**: `https://raw.githubusercontent.com/PolicyEngine/newsletters/<commit-sha>/assets/images/<name>.png`. `2026-10-20-uk.html` and `2026-10-26-uk.html` both use `43919d6d0b6509a0407203fa7f268e90f9122968`, the commit that added the 20 October images. A commit can't contain its own SHA, so commit and push the images first, then point the HTML at that commit (#28 did this in `646f901`).
-- **Logo**: a PNG from policyengine-app-v2, pinned the same way. The UK layout uses `white.png`: `https://raw.githubusercontent.com/PolicyEngine/policyengine-app-v2/2e38710033e846461217291328a3748d1cd45de7/app/public/assets/logos/policyengine/white.png`. The US layout uses `teal.png` from the same folder and commit.
-
-A branch URL stops working once the branch is deleted after merge, and a `main` URL changes if the file is replaced later. A pinned URL keeps showing what was sent.
-
-### The 29 October UK edition
-
-`2026-10-29-uk.html` follows the UK layout with these additions:
-
-- **Full-width images** between a section's text cells: a `<td style="background-color:#FFFFFF;padding:0;">` that holds an image with `width="600"` and `style="width:100%;max-width:600px;height:auto;display:block;border:0;"`. The text cells around them use `class="text-pad"`, so its media query adds `.text-pad { padding-left: 18px !important; padding-right: 18px !important; }`.
-- **Mailchimp-hosted images**: those three images use `https://mcusercontent.com/e5ad35332666289a0f48013c5/images/` URLs from Mailchimp's content studio (#34), which carry no commit SHA. Its logo stays pinned.
-- **Teal bullets**: `color:#319795` on the `&bull;` cell.
-- **Wording**: the footer says "We sent this email to", and the sign-off says "The PolicyEngine team".
-
-### US layout
-
-Use `2026-10-29-us.html` as the layout reference. Replace the archived content and check the URLs against "Links" below before uploading. The layout shares the Inter `<link>`, a hidden preheader, the 600px `class="container"` table, the 620px breakpoint, `#319795` accents and the four footer merge tags with the UK layout. The table compares the UK examples above with the October US edition, which includes `lang="en"` and a dated `<title>` absent from `2026-09-08-us-v2.html`.
-
-| Element | UK layout | US layout |
-|---|---|---|
-| Page | `#0F1419` | `#F2F4F7` |
-| Hidden preheader | `display:none;max-height:0;overflow:hidden;` | adds `font-size: 1px; line-height: 1px; color: #F2F4F7;` |
-| Container | no border or background; each section sets its own white | `background-color: #FFFFFF; border: 1px solid #E2E8F0;` |
-| Header | on the dark page; `white.png`; date only | inside the container, with `border-bottom: 3px solid #319795;`; `teal.png` at `width="106" height="22"`; date and a "View in browser" link |
-| Date, in the `<title>` and header | `27 October 2026` | `October 29, 2026` |
-| Hero | gradient; white `h1`, 28px, weight 800 | white; eyebrow, then a `#1D4044` `h1`, 30px, weight 700 |
-| Eyebrow | 10px, `letter-spacing:0.15em`, `#319795` | 11px, `letter-spacing: 0.14em`, `#2C7A7B` |
-| Section title | `<p>`, 16px, weight 700 | `<h2>`, 20px, weight 600, `line-height: 1.3` |
-| Body text | 13px | 15px |
-| Bullets | 12px text | 14px or 15px text; `color: #319795` on the `&bull;` cell |
-| Between sections | `border-bottom:1px solid #E2E8F0` | no divider; `padding: 32px 40px 0 40px;` leaves the gap |
-| Images | `border-radius:8px` | `border-radius: 6px` |
-| Button | centred; `padding:12px 24px`; weight 600; `border-radius:6px` | left-aligned; `padding: 11px 20px`; weight 700; `border-radius: 4px` |
-| Inline links | weight 600, ending `&nbsp;&rarr;` | weight 500, or 600 where a link leads a bullet or closes the callout panel |
-| Footer links | `#81E6D9`, `margin:0 16px`; X, LinkedIn, Website | `#319795`, `margin: 0 10px`; X, LinkedIn, policyengine.org, Forward to a colleague |
-| Footer text | 11px | 12px, in a second `class="container"` table |
-| Postal address | `#4B5563` | `#94A3B8` |
-
-The US layout also uses these patterns:
-
-- **Colour-scheme metas** in `<head>`: `<meta name="color-scheme" content="light">` and `<meta name="supported-color-schemes" content="light">`.
-- **A `<body>` font stack** that ends in `Roboto, sans-serif` rather than `Arial, sans-serif`.
-- **Its own mobile media query**, keyed to `.pad` and `.h1`:
+  `<body>` sets `font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;` so clients that ignore the `<link>`, such as Gmail, use a system sans. The `h1`, the `h2`s and the header date repeat the stack. Classic Outlook for Windows (2007–2016) is the exception: caniemail notes that it ignores the stack for a font declared with `@font-face` and falls back to Times New Roman unless `mso-font-alt` sets the fallback, and neither December edition sets it. The link loads weights 400 to 700, so don't ask for 800.
+- **Mobile media query**: apart from the font `<link>`, the only CSS outside inline `style` attributes is one block in `<head>`. It overrides inline values with `!important`. Both editions use the same block:
   ```html
   <style type="text/css">
       @media only screen and (max-width: 620px) {
@@ -156,26 +55,86 @@ The US layout also uses these patterns:
       }
   </style>
   ```
-  `2026-09-08-us-v2.html` also has `.speaker-cell` for its two-column speaker grid.
-- **Callout panel** (optional) below the hero: a table cell with `background-color: #E6FFFA; border-left: 3px solid #319795; padding: 18px 20px;`. The September edition uses `16px 20px` for its event panel.
-- **"Also in this issue:" jump links** below the panel: 13px `#64748B`, with links styled `color: #319795; text-decoration: none; font-weight: 500;`. Each `href` points at an `<a name="…"></a>` anchor at the top of a later section.
-- **Two more merge tags**: `*|ARCHIVE|*` behind "View in browser" in the header and `*|FORWARD|*` behind "Forward to a colleague" in the footer.
-- **A table-cell button** in `2026-10-29-us.html`: `<td bgcolor="#319795" style="background-color: #319795; border-radius: 4px; padding: 11px 20px;">` around a link with `color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block;`. The September edition puts the button on the right of the event panel and styles the `<a>` itself.
-- **Four more colours**, all `@policyengine/ui-kit` tokens:
+
+### Layout, top to bottom
+
+The layout is nested tables with inline styles.
+
+1. `<body>` with `margin: 0; padding: 0; background-color: #F2F4F7;` and the font stack above.
+2. **Hidden preheader**, first thing in `<body>`: `<div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #F2F4F7;">…</div>`. See the preview-text note below.
+3. An outer full-width table (`background-color: #F2F4F7`) whose centred cell (`padding: 28px 12px 40px 12px;`) holds the `class="container"` table: `width="600"` and `style="max-width: 600px; width: 100%; background-color: #FFFFFF; border: 1px solid #E2E8F0;"`. Items 4 to 9 are rows of this table, and each content cell has `class="pad"`.
+4. **Header row**, `padding: 24px 40px 18px 40px; border-bottom: 3px solid #319795;`: the `teal.png` logo on the left (`width="106" height="22"`). On the right, 12px in `#64748B`, the send date, `&middot;` and a "View in browser" link to `*|ARCHIVE|*`.
+5. **Hero**, `padding: 36px 40px 8px 40px;`: an eyebrow, the `h1` (`class="h1"`, 30px, weight 700, `line-height: 1.2`, `#1D4044`, `letter-spacing: -0.01em`), body paragraphs and an image.
+6. **Callout panel** below the hero, `padding: 10px 40px 0 40px;`: a nested table cell with `background-color: #E6FFFA; border-left: 3px solid #319795; padding: 16px 16px;`. In both editions it holds an eyebrow and a table of headline figures: 13px cells, 11px weight-700 column headings and `border-top: 1px solid #B2F5EA` between rows. A button follows the panel.
+7. **"Also in this issue:" jump links**, in the same cell as the panel: 13px `#64748B`, with links styled `color: #319795; text-decoration: none; font-weight: 500;`. Each `href` points at an `<a name="…"></a>` anchor at the top of a later section. Keep the links and anchors in step.
+8. **Sections**, one `<tr>` per item with `padding: 24px 40px 0 40px;`. A divider row comes before nearly every one: `padding: 28px 40px 0 40px;` around a full-width table whose one cell has `border-top: 1px solid #E2E8F0; font-size: 1px; line-height: 1px;` and holds `&nbsp;`. A section can hold:
+   - an eyebrow: 11px, weight 700, uppercase, `letter-spacing: 0.14em`, `#2C7A7B` (e.g. `Energy bills &middot; January 2027`);
+   - an `h2` title: 20px, weight 600, `line-height: 1.3`, `#1D4044`. When it links to a page, the link is `#1D4044` with no underline and ends `&nbsp;<span style="color: #319795;">&rarr;</span>`;
+   - body paragraphs: 15px, `line-height: 1.6`, `#475569`, with figures in `<strong style="color: #1D4044;">`;
+   - bullets: a table of rows, each a `width="16"` cell with `&bull;` in `#319795` and a 14px or 15px `#475569` text cell;
+   - a linked image: `width="520"` and `style="width: 100%; max-width: 520px; height: auto; display: block; border-radius: 8px; border: 1px solid #E2E8F0;"`, with `alt` text that states what the image shows, figures included, and optionally a 13px `#64748B` caption below;
+   - a left-aligned button, coloured on the table cell:
+     ```html
+     <table cellpadding="0" cellspacing="0" style="margin: 18px 0 0 0;">
+         <tr>
+             <td bgcolor="#319795" style="background-color: #319795; border-radius: 4px; padding: 11px 20px;"><a href="…" style="color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block;">Explore the dashboard &rarr;</a></td>
+         </tr>
+     </table>
+     ```
+   - inline links in body text: `color: #319795; font-weight: 500; text-decoration: none;`.
+9. **Sign-off**, the container's last row, `padding: 32px 40px 36px 40px;`: `Best wishes,<br>`, then the team name in `#1D4044`, weight 700.
+10. **Footer**, a second `class="container"` table with no background or border, below the first. Its cell is centred, 12px, `line-height: 1.7`, `#64748B`:
+    - one sentence on what PolicyEngine does;
+    - links in `#319795` with `margin: 0 10px`: X (`https://x.com/ThePolicyEngine`), LinkedIn (`https://www.linkedin.com/company/thepolicyengine`), the website and "Forward to a colleague" (`*|FORWARD|*`);
+    - the subscriber lines:
+      ```html
+      We sent this email to <a href="mailto:*|EMAIL|*" style="color: #64748B;">*|EMAIL|*</a>
+      &middot; <a href="*|UNSUB|*" style="color: #64748B;">Unsubscribe</a>
+      &middot; <a href="*|UPDATE_PROFILE|*" style="color: #64748B;">Update preferences</a><br>
+      <span style="color: #94A3B8;">*|LIST:ADDRESSLINE|*</span>
+      ```
+
+Keep all six Mailchimp merge tags: `*|ARCHIVE|*` in the header, and `*|FORWARD|*`, `*|EMAIL|*`, `*|UNSUB|*`, `*|UPDATE_PROFILE|*` and `*|LIST:ADDRESSLINE|*` in the footer.
+
+### Palette
+
+Hard-code these hex values inline. Don't use CSS variables: caniemail lists Gmail as unable to declare custom properties and most Outlook clients as not supporting them. Most values are `@policyengine/ui-kit` tokens (`src/theme/tokens.css`), named here so new shades come from the same scales.
 
 | Hex | ui-kit token | Used for |
 |---|---|---|
 | `#F2F4F7` | `--color-gray-100` | page background and preheader text |
+| `#FFFFFF` | none on the scales (semantic `--background`, `--card`) | container background; button text |
+| `#1D4044` | `--color-teal-900` | titles, `<strong>` figures, sign-off name |
 | `#2C7A7B` | `--color-teal-600` | eyebrow labels |
-| `#E6FFFA` | `--color-teal-50` | callout panel |
+| `#319795` | `--color-teal-500` | header line, links, arrows, bullets, buttons, callout panel's left border |
+| `#B2F5EA` | `--color-teal-100` | row dividers in the callout panel |
+| `#E6FFFA` | `--color-teal-50` | callout panel background |
+| `#475569` | `--color-gray-600` | body text |
+| `#64748B` | `--color-gray-500` | header date, captions, jump-link line, footer text |
 | `#94A3B8` | `--color-gray-400` | footer postal address |
+| `#E2E8F0` | `--color-gray-200` | container border, section dividers, image borders |
+
+### Images
+
+Every `src` is an absolute `raw.githubusercontent.com` URL pinned to a full 40-character commit SHA, never a branch name:
+
+- **Edition images**: `https://raw.githubusercontent.com/PolicyEngine/newsletters/<commit-sha>/assets/images/<name>.png`. A commit can't contain its own SHA, so commit and push the images first, then point the HTML at that commit. Images in one edition can carry different SHAs.
+- **Logo**: the teal PNG from policyengine-app-v2, pinned the same way: `https://raw.githubusercontent.com/PolicyEngine/policyengine-app-v2/2e38710033e846461217291328a3748d1cd45de7/app/public/assets/logos/policyengine/teal.png`.
+
+A branch URL stops working once the branch is deleted after merge, and a `main` URL changes if the file is replaced later. A pinned URL keeps showing what was sent.
 
 ### Notes for new editions
 
 These came from the independent review of #31 (2026-10-27).
 
 - **Make the hidden preheader match the campaign's preview text.** The preheader `<div>` text must be the same words as the Mailchimp campaign's preview text (the uploader's `--preview`, or the preview set in Mailchimp). If you change one, change the other. In #31 they differed: the file says "On Budget day at 4:30pm, we'll present our first estimates and take your questions." while the campaign's preview was "We'll present our first estimates on Budget day and take your questions."
-- **Give every `linear-gradient` a solid `background-color` fallback.** caniemail lists no `linear-gradient` support in any Outlook client at the latest version it tested: Windows desktop 2007–2019 (where gradients need VML), Windows Mail, Outlook.com, and the Mac, iOS and Android apps. Without a fallback the element has no background there. The hero and the feature card already do this: `background: linear-gradient(...); background-color:#234E52;`. Put `background-color` after the `background` shorthand, because the shorthand resets it. The hero's 48×3px accent bar has no fallback in the UK editions described here, so it doesn't show in Outlook. Don't just add `background-color` to it: caniemail says classic Outlook for Windows ignores `width` and `height` on a `<div>`, so the colour would likely spread across the hero (untested). To give it one, rebuild it as a 48×3 table cell with `bgcolor` and `font-size:0;line-height:0;`, and test that in Outlook before sending.
+- **Give every `linear-gradient` a solid `background-color` fallback.** The current layout has no gradients. If you add one, caniemail lists no `linear-gradient` support in any Outlook client at the latest version it tested: Windows desktop 2007–2019 (where gradients need VML), Windows Mail, Outlook.com, and the Mac, iOS and Android apps. Without a fallback the element has no background there. Put `background-color` after the `background` shorthand, because the shorthand resets it.
+
+These came from the independent review of #45 (2026-12-13).
+
+- **Check a named county's full ACA premium against the marketplace's own figure for that county.** The model and the ACA calculator give each rating area one benchmark premium, so a county's figure can differ from what insurers charge there. In the December 1, 2026 US edition, the figures were 15% too high for Harris County, 12% too high for Lebanon County and 19% too low for San Benito County (see `editions/2026-12-01-us-errata.md`). For HealthCare.gov states, read the county's second-lowest-cost silver plan from CMS's landscape file (`https://data.healthcare.gov/datafile/py<year>/individual_market_medical.zip`). For states with their own marketplace, use that marketplace's table, such as Pennie's benchmark by county or Covered California's rates by county. Figures after the credit are a share of income, so they hold while the published premium stays above that share.
+- **When a chart shows a state that hasn't expanded Medicaid, check what it draws below the poverty line.** People there qualify for neither Medicaid nor the credit, so a line at $0 reads as free coverage.
+- **Record errors in a sent edition beside it.** Keep the edition file byte for byte as sent. Put corrections in `editions/<edition>-errata.md`.
 
 ### Links
 
@@ -192,14 +151,14 @@ Every link goes to policyengine.org, never to the address of the platform that h
 
 ## Creating New Newsletters
 
-**Start from the most recent edition for the layout you need.** Match the layout to the UK or US audience. For an all-audience newsletter, choose the layout that fits the content.
+**IMPORTANT: Always start from the most recent newsletter for your audience as a template.** The template structure evolves over time, so copying from the latest edition ensures you use current styling, layout patterns, and best practices.
 
-1. Find the most recent newsletter for that layout in `editions/` (sorted by date): `*-uk*.html` or `*-us*.html`
+1. Find the most recent newsletter for your audience in `editions/` (sorted by date): `*-uk*.html` or `*-us*.html`. For an all-audience newsletter, take the most recent of either.
 2. Copy it as a new file with date format: `YYYY-MM-DD-{audience}.html` (e.g., `2025-12-02-uk.html`)
-3. Replace the old content and links. Keep section jump links and their anchors in sync when present. Preserve:
+3. Replace the old content and links, and keep the jump links and their anchors in step. Preserve:
    - Inline styles for email client compatibility
    - Responsive table layout in footer (Mailchimp CAN-SPAM compliance)
-   - Mailchimp merge tags for the chosen layout, including `*|ARCHIVE|*` in the US header and `*|FORWARD|*` in the US footer
+   - All six Mailchimp merge tags: `*|ARCHIVE|*` in the header and the other five in the footer
    - External assets use full URLs pinned to a commit SHA (no relative paths; see "Images" above)
    - The hidden preheader matches the campaign's preview text
    - Every link goes to policyengine.org, never a hosting address (see "Links" above)
@@ -230,7 +189,7 @@ Use a full commit SHA, not a branch name or `main`; see "Images" under "Newslett
 - **No JavaScript**: Email clients block JavaScript
 - **External images**: Use full URLs for all images
 - **Responsive design**: Use media queries in `<style>` tags for mobile
-- **Logo format**: use the PNG logo (`white.png` in the UK layout, `teal.png` in the US layout), not SVG; Outlook and some other clients block SVGs
+- **Logo format**: use the PNG logo (the template's `teal.png`), not SVG; Outlook and some other clients block SVGs
 
 ## File Naming Conventions
 
@@ -331,17 +290,19 @@ Custom subagents and slash commands for newsletter workflow (see `.claude/README
 **Subagents:**
 - `newsletter-writer` - Converts research posts to newsletter HTML sections
 - `campaign-analyzer` - Analyzes Mailchimp performance data
+- `newsletter-previewer` - Opens newsletter HTML in a browser, captures screenshots, and checks for common email compatibility issues
 
 **Slash Commands:**
 - `/create-newsletter --posts post1,post2 --event event-slug --audience uk`
 - `/campaign-stats 2024-10-29`
 - `/sync-countries`
 - `/upload-draft editions/file.html --audience uk --subject "..." --preview "..."`
+- `/preview-newsletter editions/file.html`
 
 Example workflow:
 ```bash
 # Generate newsletter from research posts
-/create-newsletter --posts uk-carbon-tax,uk-vat --event nov-3-london --audience uk
+/create-newsletter --posts benefit-uprating-25,repealing-the-two-child-limit --audience uk
 
 # Upload to Mailchimp
 /upload-draft editions/2025-10-02-uk.html --audience uk --subject "..." --preview "..."
