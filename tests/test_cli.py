@@ -1,5 +1,7 @@
 """Tests for CLI interface."""
 
+import re
+
 import pytest
 from click.testing import CliRunner
 
@@ -18,6 +20,22 @@ def html_file(tmp_path):
     html_path = tmp_path / "test.html"
     html_path.write_text("<html><body>Test</body></html>")
     return html_path
+
+
+@pytest.fixture
+def at_terminal(monkeypatch):
+    """Stand in for a person's terminal, which CliRunner doesn't have."""
+    monkeypatch.setattr("newsletter_uploader.cli.at_terminal", lambda: True)
+    monkeypatch.setattr("newsletter_uploader.confirm.at_terminal", lambda: True)
+
+
+@pytest.fixture
+def client(mocker):
+    """Stand-in Mailchimp client that records what would be written."""
+    client = mocker.patch("newsletter_uploader.cli.MailchimpClient").return_value
+    client.create_campaign.return_value = {"id": "new123", "web_id": 1}
+    client._get_campaign.return_value = {"web_id": 1}
+    return client
 
 
 class TestCLI:
@@ -99,7 +117,7 @@ class TestCLI:
         assert result.exit_code == 1
         assert "MAILCHIMP_API_KEY not found" in result.output
 
-    def test_cli_accepts_valid_audiences(self, runner, html_file, mocker):
+    def test_cli_accepts_valid_audiences(self, runner, html_file, mocker, at_terminal):
         """Test CLI accepts valid audience values."""
         # Mock the MailchimpClient and uploader
         mocker.patch("newsletter_uploader.cli.MailchimpClient")
@@ -125,6 +143,7 @@ class TestCLI:
                     "--api-key",
                     "test-key-us5",
                 ],
+                input="yes\n",
             )
             assert result.exit_code == 0
 
@@ -147,7 +166,7 @@ class TestCLI:
         assert result.exit_code != 0
         assert "invalid" in result.output.lower() or "choice" in result.output.lower()
 
-    def test_cli_success_output(self, runner, html_file, mocker):
+    def test_cli_success_output(self, runner, html_file, mocker, at_terminal):
         """Test CLI success output formatting."""
         mocker.patch("newsletter_uploader.cli.MailchimpClient")
         mock_uploader = mocker.patch(
@@ -171,6 +190,7 @@ class TestCLI:
                 "--api-key",
                 "test-key-us5",
             ],
+            input="yes\n",
         )
 
         assert result.exit_code == 0
@@ -253,3 +273,81 @@ class TestCLI:
         assert "subject line" in result.output
         client.create_campaign.assert_not_called()
         client.upload_content.assert_not_called()
+
+
+NEW = ["--audience", "uk"]
+REPLACE = ["--campaign-id", "draft42"]
+
+
+class TestAsksFirst:
+    """Nothing is written until a person has seen the upload and said yes."""
+
+    def args(self, html_file, target, subject="Made-up subject"):
+        """Arguments for one upload."""
+        text = ["--subject", subject, "--preview", "Made-up preview"]
+        return [str(html_file), *target, *text, "--api-key", "test-key-us5"]
+
+    def code(self, result):
+        """The code printed for the second run."""
+        return re.search(r"--confirm ([0-9a-f]{12})", result.output).group(1)
+
+    @pytest.mark.parametrize("target", [NEW, REPLACE])
+    @pytest.mark.parametrize("piped", ["", "yes\n"])
+    def test_without_a_terminal_it_only_shows(
+        self, runner, html_file, client, target, piped
+    ):
+        """The agent's first run shows everything and writes nothing."""
+        result = runner.invoke(main, self.args(html_file, target), input=piped)
+        assert result.exit_code == 1
+        assert client.mock_calls == []
+        for shown in (str(html_file), "Made-up subject", "Made-up preview"):
+            assert shown in result.output
+        if target == NEW:
+            assert "Create a new" in result.output
+            assert "Audience: UK" in result.output
+        else:
+            assert "Replace the Mailchimp draft campaign draft42" in result.output
+            assert "Audience: stays as set in that draft" in result.output
+
+    @pytest.mark.parametrize("target", [NEW, REPLACE])
+    def test_the_code_lets_the_same_upload_through(
+        self, runner, html_file, client, target
+    ):
+        """After the person's yes, the second run writes what was shown."""
+        args = self.args(html_file, target)
+        code = self.code(runner.invoke(main, args))
+        result = runner.invoke(main, [*args, "--confirm", code])
+        assert result.exit_code == 0
+        client.upload_content.assert_called_once()
+        assert client.create_campaign.called == (target == NEW)
+        assert client.update_campaign.called == (target == REPLACE)
+
+    @pytest.mark.parametrize("change", ["file", "subject", "target", "made up"])
+    def test_the_code_covers_only_what_was_shown(
+        self, runner, html_file, client, change
+    ):
+        """A changed file, subject or target needs a new yes."""
+        code = self.code(runner.invoke(main, self.args(html_file, NEW)))
+        args = self.args(html_file, NEW)
+        if change == "file":
+            html_file.write_text("<html><body>Changed</body></html>")
+        elif change == "subject":
+            args = self.args(html_file, NEW, subject="Another subject")
+        elif change == "target":
+            args = self.args(html_file, REPLACE)
+        else:
+            code = "yes"
+        result = runner.invoke(main, [*args, "--confirm", code])
+        assert result.exit_code == 1
+        assert "doesn't match" in result.output
+        assert client.mock_calls == []
+
+    @pytest.mark.parametrize("target", [NEW, REPLACE])
+    @pytest.mark.parametrize("answer", ["no\n", "\n", ""])
+    def test_anything_but_yes_at_a_terminal_writes_nothing(
+        self, runner, html_file, client, at_terminal, target, answer
+    ):
+        """A no, an empty answer or end of input stops the upload."""
+        result = runner.invoke(main, self.args(html_file, target), input=answer)
+        assert result.exit_code == 1
+        assert client.mock_calls == []
