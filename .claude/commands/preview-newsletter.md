@@ -16,26 +16,28 @@ Open the newsletter in a browser, capture screenshots, and validate email compat
 Use the `newsletter-previewer` subagent to:
 
 1. **Open in browser** - Display the HTML for visual review
-2. **Capture screenshots** - Desktop (600px) and mobile (320px) views
+2. **Capture screenshots** - Desktop (700px, wider than the template's 620px mobile breakpoint) and mobile (320px) views
 3. **Validate compatibility** - Check for email client issues
 4. **Review content** - Verify links, images, styling
 
 ## What Gets Checked
 
 **Email Compatibility:**
-- Inline styles only (no external CSS)
+- Inline styles, apart from the mobile `<style>` block and the Google Fonts `<link>`
 - 600px max width
-- No modern CSS features
+- No modern CSS features or CSS variables
 - Table-based layouts
-- Full URLs for images
-- Mailchimp merge tags present
+- Full image URLs pinned to a commit SHA, not a branch name or `main`
+- No gradients, or a solid `background-color` behind any that the edition adds
+- Hidden preheader matches the campaign's preview text
+- All six Mailchimp merge tags present: `*|ARCHIVE|*` in the header, and `*|FORWARD|*`, `*|EMAIL|*`, `*|UNSUB|*`, `*|UPDATE_PROFILE|*` and `*|LIST:ADDRESSLINE|*` in the footer
 
 **Visual Quality:**
-- Logo renders
-- Colors match brand palette
-- Buttons styled correctly
+- Teal PNG logo renders
+- Colors and font match `CLAUDE.md` (light grey `#F2F4F7` page, white container, teal accents, Inter)
+- Buttons styled correctly (teal `#319795`)
 - Text readable and properly spaced
-- Cards and sections have proper borders
+- `#E2E8F0` dividers between sections
 
 **Content:**
 - All links valid and working

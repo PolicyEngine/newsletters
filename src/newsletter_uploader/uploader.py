@@ -4,7 +4,55 @@ from pathlib import Path
 from typing import Dict, Optional
 
 from .audience import AudienceType, get_segment_opts
+from .hosting_links import check_no_hosting_links
 from .mailchimp_client import MailchimpClient
+from .preview_text import check_html_preheader_length, check_preview_text_length
+
+
+def _refuse_hosting_links(
+    html_file: Path,
+    html_content: str,
+    subject: Optional[str],
+    preview_text: Optional[str],
+    title: Optional[str],
+) -> None:
+    """Raise HostingLinkError if any text bound for Mailchimp has a hosting address."""
+    check_no_hosting_links(html_content, source=html_file.name)
+    check_no_hosting_links(subject or "", source="The subject line")
+    check_no_hosting_links(preview_text or "", source="The preview text")
+    check_no_hosting_links(title or "", source="The campaign title")
+
+
+def _validate_preview_text(
+    html_file: Path,
+    html_content: str,
+    preview_text: Optional[str],
+) -> None:
+    """Raise PreviewTextLengthError if preview or preheader exceeds 150 chars."""
+    if preview_text is not None:
+        check_preview_text_length(preview_text, source="The preview text")
+    check_html_preheader_length(html_content, source=f"{html_file.name} preheader")
+
+
+def read_checked_html(
+    html_file: Path,
+    subject: Optional[str],
+    preview_text: Optional[str],
+    title: Optional[str],
+    html_content: Optional[str] = None,
+) -> str:
+    """Return the HTML, or raise if anything bound for Mailchimp fails a check.
+
+    Reads the file only if no ``html_content`` is given.
+    """
+    if html_content is None:
+        if not html_file.exists():
+            raise FileNotFoundError(f"HTML file not found: {html_file}")
+        html_content = html_file.read_text(encoding="utf-8")
+
+    _refuse_hosting_links(html_file, html_content, subject, preview_text, title)
+    _validate_preview_text(html_file, html_content, preview_text)
+    return html_content
 
 
 class NewsletterUploader:
@@ -26,6 +74,7 @@ class NewsletterUploader:
         subject: str,
         preview_text: str,
         title: Optional[str] = None,
+        html_content: Optional[str] = None,
     ) -> Dict:
         """
         Upload newsletter HTML as a draft Mailchimp campaign.
@@ -36,19 +85,22 @@ class NewsletterUploader:
             subject: Email subject line
             preview_text: Preview text shown in inbox
             title: Optional internal campaign title (defaults to filename)
+            html_content: HTML already read from the file and shown to a person;
+                if given, the file isn't read again
 
         Returns:
             Dict with campaign_id and web_id
 
         Raises:
             FileNotFoundError: If HTML file doesn't exist
+            HostingLinkError: If the HTML, subject line, preview text or title
+                carries a hosting address such as *.vercel.app, before
+                anything reaches Mailchimp
             Exception: If upload fails
         """
-        # Read HTML file
-        if not html_file.exists():
-            raise FileNotFoundError(f"HTML file not found: {html_file}")
-
-        html_content = html_file.read_text(encoding="utf-8")
+        html_content = read_checked_html(
+            html_file, subject, preview_text, title, html_content
+        )
 
         # Generate title from filename if not provided
         if title is None:
@@ -84,6 +136,7 @@ class NewsletterUploader:
         preview_text: Optional[str] = None,
         title: Optional[str] = None,
         from_name: Optional[str] = None,
+        html_content: Optional[str] = None,
     ) -> Dict:
         """
         Update an existing Mailchimp campaign.
@@ -94,19 +147,22 @@ class NewsletterUploader:
             subject: Optional new email subject line
             preview_text: Optional new preview text
             title: Optional new internal campaign title
+            html_content: HTML already read from the file and shown to a person;
+                if given, the file isn't read again
 
         Returns:
             Dict with campaign_id and web_id
 
         Raises:
             FileNotFoundError: If HTML file doesn't exist
+            HostingLinkError: If the HTML, subject line, preview text or title
+                carries a hosting address such as *.vercel.app, before
+                anything reaches Mailchimp
             Exception: If update fails
         """
-        # Read HTML file
-        if not html_file.exists():
-            raise FileNotFoundError(f"HTML file not found: {html_file}")
-
-        html_content = html_file.read_text(encoding="utf-8")
+        html_content = read_checked_html(
+            html_file, subject, preview_text, title, html_content
+        )
 
         # Update campaign settings if provided
         if subject or preview_text or title:
